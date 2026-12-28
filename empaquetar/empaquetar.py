@@ -130,7 +130,7 @@ def copiar_ch9(destino):
 
 
 def documentos(destino):
-    for f in RAIZ.glob("README*.md"):
+    for f in (*RAIZ.glob("README*.md"), RAIZ / "LICENSE"):
         shutil.copy(f, destino)
 
 

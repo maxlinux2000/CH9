@@ -2,7 +2,7 @@
 
 # CH9
 
-Monitors CB radio channel 9 (emergencies). It records every message, transcribes it offline and, if it
+Monitors an emergency channel: CB channel 9, from a computer, or PMR 446 channel 7, from an Android phone. It records every message, transcribes it offline and, if it
 contains **at least one word** from your list, sends the recording and the text to a Delta Chat contact.
 If the contact replies with text or a voice note, CH9 transmits it over the radio.
 
@@ -17,6 +17,7 @@ If the contact replies with text or a voice note, CH9 transmits it over the radi
 | Mac with Apple chip, macOS 14 or later | `CH9-…-macOS-Apple-Silicon.dmg` |
 | Mac with Intel, macOS 13.4 or later | `CH9-…-macOS-Intel.dmg` |
 | Linux and Raspberry Pi 4 (64-bit) | `./instalar.sh`, from the source code. With `--servicio` it starts with the computer |
+| Android 7 or later (64-bit) | `CH9-…-Android.apk` |
 
 ### Windows
 
@@ -37,10 +38,49 @@ folder into it, with CH9 closed.
 
 CH9 appears at the top, in the menu bar, not in the Dock.
 
+### Android
+
+For monitoring **PMR 446 channel 7** with a handheld and an APRS cable. Here transmission relies on the handheld's VOX: there is no wired PTT.
+
+1. Install the `.apk`. The phone will ask for permission to install apps from that source.
+2. Allow the microphone: the sound from the handheld comes in through it. Download the speech model over Wi-Fi: it is 488 MB.
+3. Connect the phone and the handheld with the cable. On the handheld, set VOX to its highest sensitivity and turn off the roger beep,
+   key tones and dual watch. Follow the wizard.
+4. Turn on “Do Not Disturb” on the phone: any sound would go out over the radio.
+5. In the control panel, under *This phone*, turn off battery saving. Leave the phone plugged in.
+
+It keeps listening with the screen off. Texts are read by the phone's own voice: install the one for your language under
+*This phone → Phone voices*. The “Listen” button plays through the phone's speaker, never through the cable. For PMR 446, each country has
+its own rules on connecting equipment and on unattended transmission: check them.
+
+## Connecting the CB radio
+
+27 MHz radios do not usually have VOX. Any interface with audio in and out and PTT over a USB serial port will do (EasyDigi and similar),
+as will Hamlib or, if the radio has it, VOX. The system comes from [RadioChat](https://github.com/maxlinux2000/RadioChat).
+
+| Interface | Radio |
+|---|---|
+| Computer output → transformer → **TX audio** | Audio input on the microphone connector |
+| **RX audio** → transformer → computer input | Auxiliary or external speaker output |
+| **PTT** (optocoupler collector) | PTT pin on the microphone |
+| **GND** on the radio side (optocoupler emitter) | Microphone ground |
+
+Microphone pins differ from one radio to another: check its manual. Do not join the computer's ground to the radio's.
+
+1. With the radio **off**, open the wizard and choose *Serial port (USB)*, the port and the RTS line.
+2. Switch it on with a dummy load and press “Test PTT only”: it must transmit for 1 second **and go back**. If it does not transmit,
+   try DTR. If it stays transmitting, unplug the USB.
+3. Carry on with the volumes in the wizard. With wired PTT, the lead-in beep stays at 100 ms.
+
+CH9 releases the PTT even if the sound fails. If it cannot, it warns you in red. When you plug in the USB or start the computer, the radio may
+transmit for an instant: switch it on afterwards.
+
+On **Linux**, `./instalar.sh` grants permission to use the USB port; then log out and back in. If the port does not appear and you have `brltty`,
+it grabs CH340 adapters: `sudo apt remove brltty`.
+
 ## Getting started
 
-1. Connect the radio's speaker to the sound input, and the sound output to the radio's microphone
-   socket. Turn on **VOX** on the radio.
+1. Connect the radio, as explained above.
 2. Open CH9. The web page appears at <http://localhost:8909/>.
 3. Press **Download** to fetch the speech models. The internet is needed only this once.
 4. Follow the **setup wizard**: it sets the silence level, radio volume, transmit level and beep.
@@ -152,8 +192,11 @@ It contains the Delta Chat keys **unencrypted** and the recordings: limit who ca
 
 ## Licences
 
-Piper, which generates the voice, is GPL-3.0; bear this in mind if you distribute CH9 with it. The Windows and macOS
-packages include it, and carry each component's licence in `licencias`. Voices: Spanish, German and Portuguese CC0;
+CH9 is free software under the [GPL-3.0](LICENSE) licence: you may use, change and share it, but if you distribute it you must also provide
+the source code, under the same licence. It comes with no warranty.
+
+Piper, which generates the voice, is also GPL-3.0. The Windows and macOS
+packages include it, and carry each component's licence in `licencias`. The PTT, the USB permission and the Android audio come from RadioChat (GPL-3.0). Voices: Spanish, German and Portuguese CC0;
 English, public domain; French CC-BY 4.0; Catalan CC BY-SA 3.0; Italian, see its `MODEL_CARD`. Parakeet v3 is
 CC-BY-4.0. The licence of Zipformer (Kroko, by Banafo) is unclear and may rule out commercial use: check it before distributing.
 
@@ -166,7 +209,9 @@ CC-BY-4.0. The licence of Zipformer (Kroko, by Banafo) is unclear and may rule o
 | `voz.py` | Speech to text and text to speech |
 | `palabras.py` | Word list search |
 | `avisos.py` | Delta Chat: linking, alerts, replies and backup |
-| `emision.py` | VOX beep, waiting for the channel and transmission |
+| `emision.py` | Lead-in beep, waiting for the channel and transmission |
+| `ptt.py` | PTT over serial port or Hamlib |
+| `android.py`, `android/` | The Android app |
 | `almacen.py` | SQLite store that ties everything together |
 | `paquete.py` | Export and restore the `.zip` |
 | `textos/` | Translations: one `.json` per language |

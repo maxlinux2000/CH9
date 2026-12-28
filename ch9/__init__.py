@@ -1,2 +1,2 @@
-"""CH9: monitor de emergencias del canal 9 de banda ciudadana."""
-__version__ = "0.4.0"
+"""CH9: monitor de emergencias por radio (canal 9 de CB, canal 7 de PMR 446)."""
+__version__ = "0.5.0"

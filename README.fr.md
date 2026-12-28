@@ -2,7 +2,7 @@
 
 # CH9
 
-Surveille le canal 9 (urgences) de la CB. CH9 enregistre chaque message, le transcrit hors ligne et, s'il
+Surveille un canal d'urgence : le 9 de la CB, depuis un ordinateur, ou le 7 du PMR 446, depuis un téléphone Android. CH9 enregistre chaque message, le transcrit hors ligne et, s'il
 contient **au moins un mot** de votre liste, envoie l'enregistrement et le texte à un contact Delta Chat.
 Si le contact répond par texte ou par note vocale, CH9 l'émet à la radio.
 
@@ -17,6 +17,7 @@ Si le contact répond par texte ou par note vocale, CH9 l'émet à la radio.
 | Mac à puce Apple, macOS 14 ou ultérieur | `CH9-…-macOS-Apple-Silicon.dmg` |
 | Mac Intel, macOS 13.4 ou ultérieur | `CH9-…-macOS-Intel.dmg` |
 | Linux et Raspberry Pi 4 (64 bits) | `./instalar.sh`, depuis le code source. Avec `--servicio`, il démarre avec l'ordinateur |
+| Android 7 ou ultérieur (64 bits) | `CH9-…-Android.apk` |
 
 ### Windows
 
@@ -37,10 +38,49 @@ déplacez-y votre dossier `datos`, CH9 étant fermé.
 
 CH9 apparaît en haut, dans la barre des menus, et non dans le Dock.
 
+### Android
+
+Pour surveiller le **canal 7 du PMR 446** avec un talkie et un câble APRS. L'émission se fait ici par le VOX du talkie : pas de PTT par câble.
+
+1. Installez le `.apk`. Le téléphone demandera l'autorisation d'installer des applis de cette provenance.
+2. Autorisez le micro : le son du talkie arrive par là. Téléchargez le modèle vocal en Wi-Fi : il pèse 488 Mo.
+3. Reliez le téléphone et le talkie avec le câble. Sur le talkie, réglez le VOX sur la sensibilité maximale et désactivez le roger beep,
+   le bip des touches et la double veille. Suivez l'assistant.
+4. Activez « Ne pas déranger » sur le téléphone : tout son partirait à la radio.
+5. Dans le panneau, sous *Ce téléphone*, désactivez l'économie de batterie. Laissez le téléphone branché.
+
+L'écoute continue écran éteint. Les textes sont lus par la voix du téléphone : installez celle de votre langue dans
+*Ce téléphone → Voix du téléphone*. Le bouton « Écouter » passe par le haut-parleur du téléphone, jamais par le câble. En PMR 446, chaque pays a
+ses règles sur le raccordement d'équipements et l'émission sans opérateur : consultez-les.
+
+## Raccorder la CB
+
+Les postes 27 MHz n'ont en général pas de VOX. Toute interface avec audio en entrée et en sortie et PTT par port série USB convient (EasyDigi
+et similaires), de même que Hamlib ou, si la radio en dispose, le VOX. Le système vient de [RadioChat](https://github.com/maxlinux2000/RadioChat).
+
+| Interface | Radio |
+|---|---|
+| Sortie de l'ordinateur → transformateur → **audio TX** | Entrée audio de la prise micro |
+| **Audio RX** → transformateur → entrée de l'ordinateur | Sortie auxiliaire ou haut-parleur externe |
+| **PTT** (collecteur de l'optocoupleur) | Broche PTT du micro |
+| **GND** côté radio (émetteur de l'optocoupleur) | Masse du micro |
+
+Les broches du micro changent d'un poste à l'autre : consultez son manuel. Ne reliez pas la masse de l'ordinateur à celle de la radio.
+
+1. Radio **éteinte**, ouvrez l'assistant et choisissez *Port série (USB)*, le port et la ligne RTS.
+2. Allumez-la avec une charge fictive et cliquez sur « Tester seulement le PTT » : elle doit émettre 1 seconde **puis s'arrêter**. Si elle
+   n'émet pas, essayez DTR. Si elle reste en émission, débranchez l'USB.
+3. Continuez l'assistant avec les volumes. Avec le PTT par câble, le bip préalable reste à 100 ms.
+
+CH9 relâche le PTT même si le son échoue. S'il n'y arrive pas, il vous avertit en rouge. Au branchement de l'USB ou au démarrage de l'ordinateur, la
+radio peut émettre un instant : allumez-la après.
+
+Sous **Linux**, `./instalar.sh` autorise l'usage du port USB ; reconnectez-vous ensuite. Si le port n'apparaît pas et que `brltty` est installé,
+il s'approprie les adaptateurs CH340 : `sudo apt remove brltty`.
+
 ## Mettre en marche
 
-1. Reliez le haut-parleur de la radio à l'entrée son, et la sortie son au micro de la radio.
-   Activez le **VOX** de la radio.
+1. Raccordez la radio comme expliqué plus haut.
 2. Ouvrez CH9. La page web s'affiche sur <http://localhost:8909/>.
 3. Cliquez sur **Télécharger** pour récupérer les modèles vocaux. Internet n'est nécessaire que cette fois-là.
 4. Suivez l'**assistant** : il règle le silence, le volume de la radio, le niveau d'émission et le bip.
@@ -153,8 +193,11 @@ Il contient les clés Delta Chat **non chiffrées** et les enregistrements : lim
 
 ## Licences
 
-Piper, qui génère la voix, est sous GPL-3.0 ; tenez-en compte si vous distribuez CH9 avec lui. Les paquets Windows et macOS
-l'incluent et contiennent la licence de chaque composant dans `licencias`. Voix : espagnol, allemand et portugais CC0 ;
+CH9 est un logiciel libre sous licence [GPL-3.0](LICENSE) : vous pouvez l'utiliser, le modifier et le partager, mais si vous le distribuez, vous
+devez aussi fournir le code source, sous la même licence. Il est fourni sans garantie.
+
+Piper, qui génère la voix, est aussi sous GPL-3.0. Les paquets Windows et macOS
+l'incluent et contiennent la licence de chaque composant dans `licencias`. Le PTT, l'autorisation USB et l'audio Android viennent de RadioChat (GPL-3.0). Voix : espagnol, allemand et portugais CC0 ;
 anglais, domaine public ; français CC-BY 4.0 ; catalan CC BY-SA 3.0 ; italien, voir son `MODEL_CARD`. Parakeet v3 est sous
 CC-BY-4.0. La licence de Zipformer (Kroko, de Banafo) n'est pas claire et peut exclure l'usage commercial : vérifiez-la avant de le distribuer.
 
@@ -167,7 +210,9 @@ CC-BY-4.0. La licence de Zipformer (Kroko, de Banafo) n'est pas claire et peut e
 | `voz.py` | Voix vers texte et texte vers voix |
 | `palabras.py` | Recherche dans la liste de mots |
 | `avisos.py` | Delta Chat : association, alertes, réponses et sauvegarde |
-| `emision.py` | Bip VOX, attente du canal et émission |
+| `emision.py` | Bip préalable, attente du canal et émission |
+| `ptt.py` | PTT par port série ou Hamlib |
+| `android.py`, `android/` | L'appli Android |
 | `almacen.py` | Base SQLite qui relie l'ensemble |
 | `paquete.py` | Exporter et restaurer le `.zip` |
 | `textos/` | Traductions : un `.json` par langue |

@@ -6,6 +6,7 @@ import threading
 
 import numpy as np
 
+from . import sistema
 from .audio import leer_wav
 from .modelos import CATALOGO, reconocedor
 from .palabras import buscar
@@ -37,7 +38,7 @@ class Reconocedor:
         return self._motor
 
     def transcribir(self, ruta_wav, modelo) -> str:
-        motor = self._cargar(modelo)
+        motor = None if sistema.movil else self._cargar(modelo)
         datos, frecuencia = leer_wav(ruta_wav)
         x = datos.astype(np.float32) / 32768
         x = x - x.mean() if len(x) else x
@@ -46,6 +47,8 @@ class Reconocedor:
             return ""
         x = np.concatenate([np.zeros(int(.3 * frecuencia), np.float32), x * (0.7 / pico),
                             np.zeros(int(.6 * frecuencia), np.float32)])
+        if motor is None:
+            return sistema.movil.transcribir(modelo, self.modelos.ruta(modelo), CATALOGO[modelo]["ficheros"], x, frecuencia)
         flujo = motor.create_stream()
         flujo.accept_waveform(frecuencia, x)
         if modelo == "parakeet":
@@ -74,6 +77,9 @@ class Locutor:
         texto = " ".join(re.sub(r"https?://\S+|[^\w\s.,;:!?¡¿%/€$()'\"+-]", " ", texto).split())
         if not re.search(r"\w", texto):
             raise ValueError(tr("No hay nada que leer en ese texto"))
+        if sistema.movil:
+            with self._cerrojo:
+                return sistema.movil.decir(texto, idioma)
         with self._cerrojo:
             from piper_tts import PiperVoice, SynthesisConfig
             if self._cargado != clave:

@@ -1,4 +1,5 @@
-"""Emisión por la radio. No hay PTT: un pitido abre el VOX justo antes del mensaje."""
+"""Emisión por la radio. Con VOX, un pitido la pone a transmitir justo antes del mensaje; con cable
+de PTT, se pulsa y se suelta por el puerto serie."""
 import logging
 import threading
 import time
@@ -6,12 +7,16 @@ import time
 import numpy as np
 
 from .audio import SONIDO, buscar_dispositivo, cambiar_frecuencia, guardar_wav, leer_wav
+from . import sistema
 from .modelos import VOCES
+from .ptt import AJUSTES, PTT
 from .textos import tr
 
 log = logging.getLogger("ch9.emision")
 COLA_VOX_S = 1.2        # lo que tarda la radio en volver a recepción
 PAUSA_MAX_S = 0.5       # un silencio mayor cerraría el VOX a mitad de mensaje
+COLA_PTT_S = 0.4        # con PTT se suelta en el acto
+MARGEN_PTT_S = 8        # si el sonido se atasca, el PTT no se queda pulsado más de esto
 HUECO_S = 0.08          # entre el pitido y la voz
 
 
@@ -71,6 +76,8 @@ def partir(x, frecuencia, maximo_s):
 
 def reproducir(x, frecuencia, salida, parar):
     """Suena por la tarjeta conectada a la radio. False si se ha parado a medias."""
+    if sistema.movil:
+        return sistema.movil.reproducir(x, frecuencia, salida, parar)
     import sounddevice as sd
     with SONIDO:
         indice = buscar_dispositivo(salida, "output")
@@ -99,28 +106,80 @@ class Emisor(threading.Thread):
         self.parar, self.cancelar = threading.Event(), threading.Event()
         self.turno = threading.Lock()
         self.emitiendo, self.error = False, ""
+        self.peligro = ""               # la radio puede haberse quedado transmitiendo
+        self._ptt = None
+
+    def ptt(self):
+        """El PTT según los ajustes de ahora. El puerto queda abierto y en reposo entre emisiones."""
+        ajustes = tuple(self.config[k] for k in AJUSTES)
+        if self._ptt is None or self._ptt[0] != ajustes:
+            self.soltar()
+            self._ptt = ajustes, PTT(*ajustes)
+        return self._ptt[1]
+
+    def soltar(self):
+        if self._ptt:
+            self._ptt[1].cierra()
+            self._ptt = None
+
+    def _pulsado(self, segundos, sonar):
+        """Pulsa el PTT, ejecuta sonar() y suelta pase lo que pase."""
+        ptt = self.ptt()
+
+        def suelta():
+            try:
+                ptt.pon(False)
+                self.peligro = ""
+            except Exception as e:
+                ptt.cierra()                    # último recurso: al cerrar el puerto bajan RTS y DTR
+                self.peligro = tr("¡Revisa la radio! No se pudo soltar el PTT: {error}", error=e)
+                log.error(self.peligro)
+
+        def atascado():
+            log.error("El sonido no termina: se suelta el PTT")
+            self.cancelar.set()
+            suelta()
+        seguro = threading.Timer(segundos + MARGEN_PTT_S, atascado)
+        seguro.daemon = True
+        self.escucha.muda_hasta = float("inf")
+        self.emitiendo = True
+        try:
+            try:
+                ptt.pon(True)
+            except Exception:
+                try:
+                    ptt.pon(False)              # por si la orden llegó y lo que falló fue la respuesta
+                except Exception:
+                    ptt.cierra()
+                raise
+            seguro.start()
+            try:
+                return sonar()
+            finally:
+                seguro.cancel()
+                suelta()
+        finally:
+            self.emitiendo = False
+            self.escucha.muda_hasta = time.monotonic() + (COLA_VOX_S if ptt.tipo == "vox" else COLA_PTT_S)
 
     def _sonar(self, x, frecuencia):
         """Pitido + mensaje, con la escucha en silencio para no oírse a sí mismo."""
         nivel = (self.config["nivel_tx"] / 100) ** 2        # curva cómoda al oído
         completo = np.concatenate([tono(self.config["vox_tono_ms"], self.config["vox_hz"], frecuencia),
                                    np.zeros(int(HUECO_S * frecuencia), np.float32), x]) * nivel
-        self.escucha.muda_hasta = float("inf")
-        self.emitiendo = True
-        try:
-            return self.reproducir(completo, frecuencia, self.config["salida"], self.cancelar)
-        finally:
-            self.emitiendo = False
-            self.escucha.muda_hasta = time.monotonic() + COLA_VOX_S
+        return self._pulsado(len(completo) / frecuencia, lambda: self.reproducir(
+            completo, frecuencia, self.config["salida"], self.cancelar))
 
     def probar(self, tipo):
-        """Para el asistente: solo el pitido, o el pitido y una cuenta."""
+        """Para el asistente: solo el PTT, solo el pitido, o el pitido y una cuenta."""
         if not self.turno.acquire(blocking=False):
             raise ValueError(tr("Ya se está emitiendo"))
         try:
             self.cancelar.clear()
             self.error = ""
-            if tipo == "tono":
+            if tipo == "ptt":
+                self._pulsado(1, lambda: self.cancelar.wait(1))
+            elif tipo == "tono":
                 self._sonar(tono(2000, self.config["vox_hz"], 24000), 24000)
             else:
                 idioma = self.config["idioma"]
@@ -143,6 +202,7 @@ class Emisor(threading.Thread):
                 continue
             with self.turno:
                 self.atender(fila)
+        self.soltar()
 
     def _caducada(self, fila):
         return not fila["tx_forzar"] and time.time() - fila["fecha"] > self.config["caduca_min"] * 60

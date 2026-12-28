@@ -1,0 +1,27 @@
+#!/bin/bash
+# Instala el APK de x86_64 en un emulador y comprueba que CH9 arranca, escucha en segundo plano y transcribe.
+set -e
+app=org.ch9.monitor
+cd "$(dirname "$0")/.."
+adb install -r "$(ls salida/*x86_64.apk | head -1)"
+adb shell pm grant $app android.permission.RECORD_AUDIO
+adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
+adb logcat -c
+adb shell am start -W -n $app/.Principal
+for i in $(seq 60); do sleep 3; adb logcat -d | grep -q "RPC server ready" && break; done
+sleep 10
+adb exec-out screencap -p > salida/pantalla-1.png || true
+adb shell input keyevent 3
+sleep 8
+adb logcat -d > salida/registro.txt
+adb shell dumpsys activity services $app > salida/servicio.txt
+mal=0
+prueba() { if grep -q "$2" "$3"; then echo "OK   $1"; else echo "MAL  $1"; mal=1; fi; }
+if grep -A12 "FATAL EXCEPTION" salida/registro.txt; then echo "MAL  se ha cerrado sola"; mal=1; else echo "OK   no se cierra"; fi
+if grep "página: Uncaught" salida/registro.txt; then echo "MAL  hay un error en la página"; mal=1; else echo "OK   página sin errores"; fi
+prueba "motor en marcha" "CH9 .* en marcha" salida/registro.txt
+prueba "Delta Chat" "RPC server ready" salida/registro.txt
+prueba "página cargada" "página: CH9 lista" salida/registro.txt
+prueba "escucha en segundo plano" "isForeground=true" salida/servicio.txt
+grep -E " CH9 |python" salida/registro.txt | tail -40
+exit $mal

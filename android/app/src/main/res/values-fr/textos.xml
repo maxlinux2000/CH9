@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="escuchando">CH9 surveille la radio</string>
+    <string name="toca">Touchez pour surveiller à nouveau la radio</string>
+    <string name="arrancando">Démarrage de CH9…</string>
+    <string name="permiso">CH9 a besoin du micro : le son du talkie arrive par là.\n\nTouchez ici pour l\'autoriser.</string>
+    <string name="fallo">CH9 n\'a pas pu démarrer. Fermez-le et rouvrez-le.\n\nTouchez ici pour réessayer.</string>
+    <string name="guardado">Sauvegarde enregistrée</string>
+    <string name="nopuedo">Le téléphone n\'a pas pu le faire</string>
+</resources>

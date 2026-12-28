@@ -11,8 +11,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, audio, paquete
+from . import __version__, audio, paquete, sistema
 from .modelos import CATALOGO, RECONOCEDORES, VOCES, reconocedor, titulo
+from .ptt import puertos
 from .textos import IDIOMAS, PALABRAS, cargar, tr
 
 log = logging.getLogger("ch9.web")
@@ -46,7 +47,8 @@ class Peticion(BaseHTTPRequestHandler):
     def _permitido(self):
         """En este equipo, libre. Desde otro, hace falta la clave."""
         nombre = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
-        if self.client_address[0] in LOCALES and nombre in ("localhost", "127.0.0.1", "::1"):
+        # En un móvil, cualquier otra app puede llamar a este puerto: ahí la clave hace falta siempre.
+        if not sistema.movil and self.client_address[0] in LOCALES and nombre in ("localhost", "127.0.0.1", "::1"):
             return True
         galletas = SimpleCookie(self.headers.get("Cookie", ""))
         dada = galletas["ch9"].value if "ch9" in galletas else ""
@@ -162,7 +164,10 @@ class Peticion(BaseHTTPRequestHandler):
             return self._responder(texto, "text/plain; charset=utf-8")
         if url.path == "/api/dispositivos":
             try:
-                return self._responder(audio.dispositivos())
+                if "buscar" in args:            # al reabrir la entrada, PortAudio vuelve a mirar qué hay
+                    app.escucha.reabrir.set()
+                    time.sleep(1.5)
+                return self._responder({**audio.dispositivos(), "puertos": puertos()})
             except Exception as e:
                 return self._responder({"error": str(e)}, estado=500)
         if url.path == "/api/qr.svg" and app.avisador.qr_svg:
@@ -280,7 +285,18 @@ def _emitir(app, datos):
 def _probar_emision(app, datos):
     if app.emisor.emitiendo:
         raise ValueError(tr("Ya se está emitiendo"))
-    _fondo(app.emisor.probar, "tono" if datos.get("tipo") == "tono" else "cuenta")
+    _fondo(app.emisor.probar, datos["tipo"] if datos.get("tipo") in ("ptt", "tono") else "cuenta")
+
+
+def _altavoz(app, datos):
+    """En el móvil el sonido saldría por el cable, hacia la radio: se reproduce aparte, por su altavoz."""
+    fila = app.almacen.uno(int(datos.get("id") or 0))
+    ruta = app.almacen.ruta(fila) if fila and fila["audio"] else None
+    if not sistema.movil or not ruta or not ruta.exists():
+        raise ValueError(tr("La grabación ya no está"))
+    if app.emisor.emitiendo:
+        raise ValueError(tr("Ya se está emitiendo"))
+    return {"suena": sistema.movil.altavoz(ruta)}
 
 
 def _ids(datos, campo):
@@ -329,6 +345,7 @@ ACCIONES = {
     "/api/responder": _responder,
     "/api/emitir": _emitir,
     "/api/emision": _probar_emision,
+    "/api/altavoz": _altavoz,
     "/api/parar": lambda app, d: app.emisor.detener(),
     "/api/seguir": lambda app, d: app.almacen.seguir(int(d["conv"]), bool(d["seguir"])),
     "/api/vincular": lambda app, d: _fondo(app.avisador.vincular),
@@ -347,6 +364,7 @@ class App:
         self.avisador, self.emisor = avisador, emisor
         self.fin, self.reiniciar = threading.Event(), False
         self.paquete = threading.Lock()
+        self.web = False                # ¿atiende ya la web?
         self.arranque = time.time()
         emisor.al_terminar = lambda fila, texto: fila["ref"] and avisador.contestar(fila["ref"], texto)
         avisador.detener_emision = emisor.detener
@@ -367,7 +385,8 @@ class App:
             "fondo_propio": (self.config.carpeta / paquete.FONDO).exists(), "ajustes": ajustes,
             "escucha": {"activa": e.activa, "grabando": e.grabando, "nivel": round(e.nivel, 1),
                         "pico": e.pico_db(), "error": e.error},
-            "emision": {"activa": self.emisor.emitiendo, "error": self.emisor.error},
+            "emision": {"activa": self.emisor.emitiendo, "error": self.emisor.error, "peligro": self.emisor.peligro},
+            "movil": bool(sistema.movil),
             "modelos": {"faltan": [titulo(c) for c in m.faltan(self.config)],
                         "megas": sum(CATALOGO[c]["megas"] for c in m.faltan(self.config)),
                         "bajando": titulo(m.bajando) if m.bajando else "",

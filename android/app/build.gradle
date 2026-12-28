@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+// La versión es la del propio CH9: 0.5.0 -> 500
+def version = (file('../../ch9/__init__.py').getText('UTF-8') =~ /__version__ = "(\d+)\.(\d+)\.(\d+)"/)[0]
+// arm64-v8a para los teléfonos; x86_64 solo para probar en el emulador
+def abi = findProperty('abi') ?: 'arm64-v8a'
+
+android {
+    namespace 'org.ch9.monitor'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'org.ch9.monitor'
+        minSdk 24
+        targetSdk 35
+        versionCode version[1].toInteger() * 10000 + version[2].toInteger() * 100 + version[3].toInteger()
+        versionName "${version[1]}.${version[2]}.${version[3]}"
+        ndk { abiFilters abi }
+    }
+    // Con qué se firma: lo ponen empaqueta/compila.sh y el workflow de GitHub
+    signingConfigs {
+        propia {
+            if (System.getenv('FIRMA')) {
+                storeFile file(System.getenv('FIRMA'))
+                storePassword System.getenv('FIRMA_CLAVE')
+                keyAlias 'ch9'
+                keyPassword System.getenv('FIRMA_CLAVE')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('FIRMA')) signingConfig signingConfigs.propia
+        }
+    }
+    sourceSets { main { jniLibs.srcDirs = ['../construye/jni'] } }
+    // Delta Chat es un ejecutable: tiene que quedar suelto en el teléfono, no dentro del APK
+    packaging { jniLibs {
+        useLegacyPackaging true
+        excludes += ['**/libsherpa-onnx-c-api.so', '**/libsherpa-onnx-cxx-api.so']
+    } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    dependenciesInfo { includeInApk false }
+    lint { checkReleaseBuilds false }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.13"
+        pip {
+            options("--no-deps")            // el cliente de Delta Chat no necesita más; su núcleo va en jniLibs
+            install("numpy==1.26.2")
+            install("deltachat-rpc-client==2.73.0")
+            install("certifi")
+        }
+        extractPackages("ch9", "certifi")   // la web, los textos y los certificados se leen como ficheros
+    }
+    sourceSets {
+        getByName("main") { srcDir("../construye/python") }
+    }
+}
+
+dependencies {
+    implementation files('../construye/sherpa-onnx.aar')
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.1.21'      // la usa sherpa-onnx
+}

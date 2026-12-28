@@ -13,9 +13,10 @@ import urllib.request
 import webbrowser
 from logging.handlers import RotatingFileHandler
 
-from . import __version__, paquete
+from . import __version__, paquete, sistema
 from .almacen import Almacen
 from .audio import Escucha, dispositivos
+from .ptt import puertos
 from .avisos import Avisador
 from .config import Config, carpeta_datos, lengua_guardada
 from .palabras import buscar
@@ -43,6 +44,8 @@ def ip_local():
 
 
 def abrir_web(url):
+    if sistema.movil:
+        return
     if sys.platform == "darwin":
         subprocess.run(["/usr/bin/open", url], check=False)
     else:
@@ -74,6 +77,10 @@ def _sesion(config, abrir_navegador):
     datos = config.carpeta
     almacen = Almacen(datos, lambda: config["conversacion_min"])
     modelos, escucha = Modelos(datos), Escucha(config, almacen)
+    m = sistema.movil
+    if m:
+        m.config = config
+        escucha.abrir = lambda: m.microfono(config["dispositivo"])
     app = App(config, almacen, modelos, escucha, Transcriptor(config, almacen, modelos),
               Avisador(config, almacen, datos), Emisor(config, almacen, escucha, Locutor(modelos)))
     url = f"http://localhost:{config['puerto']}/"
@@ -91,6 +98,7 @@ def _sesion(config, abrir_navegador):
     en_marcha = app
     app.arrancar()
     threading.Thread(target=web.serve_forever, daemon=True).start()
+    app.web = True
     print("\n" + tr("CH9 {version} en marcha: {url}", version=__version__, url=url))
     if config["red_local"]:
         print(tr("Desde otro equipo: {url}", url=f"http://{ip_local()}:{config['puerto']}/?clave={config['clave']}"))
@@ -123,7 +131,7 @@ def descargar(modelos, claves):
 
 def main(argumentos=None):
     usar(lengua_guardada())
-    p = argparse.ArgumentParser(prog="ch9", description=tr("Monitor de emergencias del canal 9"))
+    p = argparse.ArgumentParser(prog="ch9", description=tr("Monitor de emergencias por radio"))
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("--detalle", action="store_true", help=tr("registro detallado"))
     p.add_argument("--sin-navegador", action="store_true", help=tr("no abrir la web al arrancar"))
@@ -155,7 +163,8 @@ def main(argumentos=None):
         return monitor(config, not a.sin_navegador)
     if a.orden == "dispositivos":
         d = dispositivos()
-        for nombre, lista in ((tr("Entradas"), d["entradas"]), (tr("Salidas"), d["salidas"])):
+        for nombre, lista in ((tr("Entradas"), d["entradas"]), (tr("Salidas"), d["salidas"]),
+                              (tr("Puertos para el PTT"), [f"{x['nombre']}: {x['puerto']}" for x in puertos()])):
             print(f"{nombre}:\n  " + ("\n  ".join(lista) or tr("ninguna")))
         return 0
     if a.orden in ("modelo", "probar"):

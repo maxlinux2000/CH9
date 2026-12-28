@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app" translatable="false">CH9</string>
+    <string name="escuchando">CH9 vigila la radio</string>
+    <string name="toca">Toca para volver a vigilar la radio</string>
+    <string name="arrancando">Arrancando CH9…</string>
+    <string name="permiso">CH9 necesita el micrófono: por ahí entra el sonido del walkie.\n\nToca aquí para dar permiso.</string>
+    <string name="fallo">CH9 no ha podido arrancar. Ciérralo y vuelve a abrirlo.\n\nToca aquí para reintentar.</string>
+    <string name="guardado">Copia guardada</string>
+    <string name="nopuedo">El móvil no ha podido hacerlo</string>
+</resources>

@@ -45,13 +45,15 @@ mkdir -p "$HOME/.local/bin"
 ln -sf "$destino/bin/ch9" "$HOME/.local/bin/ch9"
 "$destino/bin/ch9" modelo
 
+if [ "$(uname)" = Linux ]; then bash permisos-usb.sh || true; fi     # para el PTT por puerto serie USB
+
 if [ "$servicio" = si ]; then
   command -v systemctl >/dev/null || { di "El arranque automático necesita systemd." "Automatic start needs systemd." \
     "Le démarrage automatique nécessite systemd." "Der automatische Start benötigt systemd." "L'avvio automatico richiede systemd."; exit 1; }
   mkdir -p "$HOME/.config/systemd/user"
   cat > "$HOME/.config/systemd/user/ch9.service" <<EOF
 [Unit]
-Description=CH9, monitor del canal 9
+Description=CH9, monitor de emergencias por radio
 
 [Service]
 ExecStart=$destino/bin/ch9 --sin-navegador
@@ -72,3 +74,4 @@ else
   di "Listo. Para arrancar: $HOME/.local/bin/ch9" "Done. To start: $HOME/.local/bin/ch9" "Terminé. Pour démarrer : $HOME/.local/bin/ch9" \
     "Fertig. Zum Starten: $HOME/.local/bin/ch9" "Pronto. Per avviare: $HOME/.local/bin/ch9"
 fi
+if [ "$(uname)" = Linux ]; then bash permisos-usb.sh --sesion || true; fi   # se repite aquí, para que no se pierda entre el texto

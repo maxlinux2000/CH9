@@ -50,6 +50,64 @@ jobs:
             dist/*.dmg
           if-no-files-found: error
 
+  android:
+    needs: crear
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13"}
+      - uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: "21"}
+      # Para que cada versión se instale encima de la anterior, pon tu firma en los secretos
+      # FIRMA_BASE64 y FIRMA_CLAVE (android/empaqueta/crea_firma.sh).
+      - name: APK
+        env:
+          FIRMA_BASE64: ${{ secrets.FIRMA_BASE64 }}
+          FIRMA_CLAVE: ${{ secrets.FIRMA_CLAVE }}
+        run: |
+          if [ -n "$FIRMA_BASE64" ]; then
+            echo "$FIRMA_BASE64" | base64 -d > "$RUNNER_TEMP/firma.jks"
+            export FIRMA="$RUNNER_TEMP/firma.jks"
+          else
+            echo "::warning::Sin firma propia: este APK no se podrá actualizar encima. Ver android/empaqueta/crea_firma.sh"
+          fi
+          bash android/empaqueta/compila.sh arm64-v8a
+          bash android/empaqueta/compila.sh x86_64
+          mkdir emulador && mv android/salida/*x86_64.apk emulador/
+      - uses: actions/upload-artifact@v7
+        with: {name: apk, path: "android/salida/*.apk", if-no-files-found: error}
+      - uses: actions/upload-artifact@v7
+        with: {name: apk-emulador, path: "emulador/*.apk", if-no-files-found: error}
+
+  emulador:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: apk-emulador, path: android/salida}
+      - name: Aceleración del emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: bash android/empaqueta/prueba_emulador.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulador
+          path: |
+            android/salida/*.png
+            android/salida/*.txt
+
   probar:
     needs: crear
     strategy:
@@ -81,7 +139,7 @@ jobs:
           empaquetar/prueba.sh ./CH9.app/Contents/MacOS/CH9
 
   publicar:
-    needs: probar
+    needs: [probar, emulador]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:
@@ -89,6 +147,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with: {name: paquetes, path: paquetes}
+      - uses: actions/download-artifact@v8
+        with: {name: apk, path: paquetes}
       - name: Publicar la versión
         env:
           GH_TOKEN: ${{ github.token }}

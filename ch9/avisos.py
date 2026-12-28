@@ -7,7 +7,8 @@ import threading
 import time
 from pathlib import Path
 
-from .audio import a_mp3, decodificar, guardar_wav
+from . import sistema
+from .audio import comprimir, decodificar, guardar_wav
 from .textos import tr
 
 log = logging.getLogger("ch9.avisos")
@@ -24,6 +25,8 @@ ESTADO = {"/estado", "/status", "/etat", "/état", "/stato"}
 
 
 def _binario():
+    if sistema.movil:
+        return sistema.movil.deltachat
     import deltachat_rpc_server
     nombre = "deltachat-rpc-server" + (".exe" if sys.platform == "win32" else "")
     return str(Path(deltachat_rpc_server.__file__).parent / nombre)
@@ -135,8 +138,8 @@ class Avisador(threading.Thread):
         self.vinculando = False
         log.info("Vinculado con %s", self.destino)
         self._chat().send_message(
-            text=tr("✅ {estacion}: vinculado. Aquí llegarán las alertas del canal 9.",
-                    estacion=self.config["estacion"]) + "\n\n" + tr(AYUDA))
+            text=tr("✅ {estacion}: vinculado. Aquí llegarán las alertas del canal {canal}.",
+                    estacion=self.config["estacion"], canal=self.config["canal"]) + "\n\n" + tr(AYUDA))
 
     def desvincular(self):
         with self.cerrojo:
@@ -159,7 +162,8 @@ class Avisador(threading.Thread):
         texto = f"«{fila['texto']}»" if fila["texto"] else tr("(No se entiende: escucha la grabación)")
         if fila["palabras"]:
             dia = time.strftime("%d/%m/%Y", time.localtime(fila["fecha"]))
-            return (tr("🚨 {estacion}: ALERTA EN CANAL 9", estacion=self.config["estacion"]) + "\n"
+            return (tr("🚨 {estacion}: ALERTA EN CANAL {canal}", estacion=self.config["estacion"],
+                       canal=self.config["canal"]) + "\n"
                     + tr("Palabras: {palabras}", palabras=fila["palabras"]) + "\n" +
                     f"{dia} {hora} · {fila['segundos']:.0f} s\n\n{texto}\n\n"
                     + tr("Contesta con texto o audio para responder por radio."))
@@ -171,12 +175,10 @@ class Avisador(threading.Thread):
         origen = self.almacen.ruta(fila) if fila["audio"] else None
         adjunto = None
         if origen and origen.exists():
-            adjunto = self.temporales / (origen.stem + ".mp3")
             try:
-                a_mp3(origen, adjunto)
+                adjunto = comprimir(origen, self.temporales)
             except Exception as e:
-                log.warning("Sin MP3 (%s): se envía el WAV", e)
-                adjunto.unlink(missing_ok=True)
+                log.warning("Sin comprimir (%s): se envía el WAV", e)
                 adjunto = origen
         elif fila["sentido"] == "rx" or fila["audio"]:
             texto += "\n\n" + tr("(La grabación ya no está disponible)")

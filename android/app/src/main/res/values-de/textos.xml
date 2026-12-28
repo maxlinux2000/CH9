@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="escuchando">CH9 überwacht den Funk</string>
+    <string name="toca">Tippe, um den Funk wieder zu überwachen</string>
+    <string name="arrancando">CH9 startet…</string>
+    <string name="permiso">CH9 braucht das Mikrofon: Darüber kommt der Ton des Handfunkgeräts.\n\nTippe hier, um es zu erlauben.</string>
+    <string name="fallo">CH9 konnte nicht starten. Schließe es und öffne es erneut.\n\nTippe hier, um es noch einmal zu versuchen.</string>
+    <string name="guardado">Sicherung gespeichert</string>
+    <string name="nopuedo">Das Handy konnte das nicht ausführen</string>
+</resources>

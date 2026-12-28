@@ -6,12 +6,14 @@ import sys
 import threading
 from pathlib import Path
 
+from .ptt import LINEAS, TIPOS
 from .textos import IDIOMAS, PALABRAS, tr, usar
 
 POR_DEFECTO = {
     "lengua": "",               # de la interfaz y los avisos; vacío = la elige la web al abrirse
     "estacion": "CH9",
     "palabras": PALABRAS["es"],
+    "canal": "9",               # el que se vigila: 9 en CB, 7 en PMR 446
     "dispositivo": "",          # vacío = entrada predeterminada del sistema
     "umbral_db": -40.0,         # nivel a partir del cual se graba
     "silencio_s": 1.5,          # silencio que da por terminado un mensaje
@@ -27,6 +29,11 @@ POR_DEFECTO = {
     "emitir_auto": True,        # False = cada respuesta espera el visto bueno en la web
     "salida": "",               # vacío = salida predeterminada del sistema
     "nivel_tx": 60,
+    "ptt": "vox",               # vox | serie | rigctld
+    "ptt_puerto": "",
+    "ptt_linea": "rts",         # rts | dtr | ambas
+    "rigctld": "127.0.0.1:4532",
+    "volumen_movil": 80,        # solo Android: volumen multimedia mientras se emite
     "vox_tono_ms": 500,         # pitido que abre el VOX antes del mensaje
     "vox_hz": 1000,
     "caduca_min": 15,           # una respuesta más vieja no se emite sola
@@ -40,7 +47,7 @@ POR_DEFECTO = {
 LIMITES = {
     "umbral_db": (-90, 0), "silencio_s": (0.3, 10), "minimo_s": (0.1, 10),
     "maximo_s": (5, 120), "latido_horas": (0, 720), "dias_audio": (1, 3650),
-    "puerto": (1024, 65535), "conversacion_min": (0.5, 120), "nivel_tx": (1, 100),
+    "puerto": (1024, 65535), "conversacion_min": (0.5, 120), "nivel_tx": (1, 100), "volumen_movil": (10, 100),
     "vox_tono_ms": (0, 3000), "vox_hz": (300, 2500), "caduca_min": (1, 1440), "tx_maximo_s": (10, 180),
 }
 
@@ -119,6 +126,10 @@ class Config:
                                         clave=clave, menor=menor, mayor=mayor))
             elif clave == "fondo" and valor not in ("dibujos", "imagen", "liso"):
                 raise ValueError(tr("Fondo desconocido"))
+            elif clave in ("ptt", "ptt_linea") and valor not in (TIPOS if clave == "ptt" else LINEAS):
+                raise ValueError(tr("Valor no válido en {clave}", clave=clave))
+            elif clave == "canal" and not 0 < len(valor) <= 12:
+                raise ValueError(tr("Valor no válido en {clave}", clave=clave))
             elif clave == "lengua" and valor not in ("", *IDIOMAS):
                 raise ValueError(tr("Idioma desconocido"))
             else:

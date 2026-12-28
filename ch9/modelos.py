@@ -10,6 +10,7 @@ import threading
 import urllib.request
 from pathlib import Path
 
+from . import sistema
 from .textos import tr
 
 log = logging.getLogger("ch9.modelos")
@@ -90,13 +91,16 @@ class Modelos:
         return self.carpeta / CATALOGO[clave]["nombre"]
 
     def instalado(self, clave) -> bool:
+        if sistema.movil and clave.startswith("voz-"):
+            return sistema.movil.hay_voz(clave[4:])
         return all((self.ruta(clave) / f).exists() for f in CATALOGO[clave]["ficheros"])
 
     def necesarios(self, config):
         return [reconocedor(config), f"voz-{config['idioma']}"]
 
     def faltan(self, config):
-        return [c for c in self.necesarios(config) if not self.instalado(c)]
+        # En Android la voz sintética es la del propio teléfono: no se descarga.
+        return [c for c in self.necesarios(config) if not (sistema.movil and c.startswith("voz-")) and not self.instalado(c)]
 
     def descargar(self, claves):
         """Baja lo que falte, de uno en uno. Si ya hay una descarga, no hace nada."""

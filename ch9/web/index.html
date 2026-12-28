@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CH9 · Canal 9</title><link rel="icon" href="/icono.png"><link rel="stylesheet" href="/estilo.css"></head>
+<title>CH9</title><link rel="icon" href="/icono.png"><link rel="stylesheet" href="/estilo.css"></head>
 <body>
 <aside id="lateral">
  <section id="vista-lista">
@@ -46,11 +46,18 @@
     <label for="dispositivo">Audio desde la emisora</label><select id="dispositivo" name="dispositivo"><option value="">Predeterminado del sistema</option></select>
     <div class="medidor"><div class="nivel"></div><i class="umbral"></i></div><p class="nota lectura"></p>
     <label for="salida">Audio hacia la emisora</label><select id="salida" name="salida"><option value="">Predeterminado del sistema</option></select>
+    <div data-pc><label for="ptt">Pasar a transmitir (PTT)</label><select id="ptt" name="ptt"><option value="vox">VOX: por el propio audio</option><option value="serie">Puerto serie (USB)</option><option value="rigctld">Hamlib (rigctld)</option></select></div>
+    <div data-ptt="serie"><label for="ptt_puerto">Puerto</label><select id="ptt_puerto" name="ptt_puerto"><option value="">Elige el puerto</option></select>
+    <label for="ptt_linea">Línea</label><select id="ptt_linea" name="ptt_linea"><option value="rts">RTS</option><option value="dtr">DTR</option><option value="ambas">RTS y DTR a la vez</option></select><p class="nota">EasyDigi y parecidas suelen usar RTS. Si no transmite, prueba DTR.</p></div>
+    <div data-ptt="rigctld"><label for="rigctld">Dirección de rigctld</label><input id="rigctld" name="rigctld"></div>
+    <div class="acciones" data-pc><button type="button" id="buscar-d">Buscar de nuevo</button><button type="button" id="probar-ptt" data-ptt="serie rigctld">Probar solo el PTT</button></div>
     <label for="nivel_tx">Nivel de transmisión</label><input id="nivel_tx" name="nivel_tx" type="range" min="1" max="100">
-    <label for="vox_tono_ms">Pitido para abrir el VOX (milisegundos)</label><input id="vox_tono_ms" name="vox_tono_ms" type="number" min="0" max="3000" step="50">
+    <label for="vox_tono_ms">Pitido previo (milisegundos)</label><input id="vox_tono_ms" name="vox_tono_ms" type="number" min="0" max="3000" step="50">
+    <div data-movil hidden><label for="volumen_movil">Volumen del móvil al transmitir (%)</label><input id="volumen_movil" name="volumen_movil" type="number" min="10" max="100" step="5"></div>
     <button type="button" id="asistente2">Abrir el asistente de volúmenes</button>
    </fieldset>
    <details><summary>Más ajustes</summary>
+    <label for="canal">Canal que se vigila</label><input id="canal" name="canal" maxlength="12"><p class="nota">Solo cambia los avisos: la radio la pones tú en su canal.</p>
     <label for="estacion">Nombre de la estación</label><input id="estacion" name="estacion">
     <label for="modelo">Modelo para transcribir</label><select id="modelo" name="modelo"><option value="">Automático según la memoria</option></select>
     <label for="umbral_db">Umbral de grabación (dB)</label><input id="umbral_db" name="umbral_db" type="number" step="0.5">
@@ -60,6 +67,10 @@
     <label for="dias_audio">Conservar grabaciones (días)</label><input id="dias_audio" name="dias_audio" type="number">
     <label for="servidor">Servidor de Delta Chat</label><input id="servidor" name="servidor"><p class="nota">Solo se usa al crear la cuenta.</p>
    </details>
+   <fieldset data-movil hidden><legend>Este móvil</legend>
+    <label class="casilla"><input type="checkbox" id="m-arranque">Arrancar con el móvil</label><p class="nota">Necesita el permiso «Mostrar sobre otras apps» y que el móvil no tenga PIN ni patrón. Pruébalo reiniciando.</p>
+    <div class="acciones"><button type="button" id="m-bateria">Quitar el ahorro de batería</button><button type="button" id="m-voces">Voces del móvil</button></div>
+   </fieldset>
    <fieldset><legend>Copia de seguridad</legend>
     <p class="nota">Un .zip con las conversaciones, los audios, los ajustes, tu fondo y, si quieres, la identidad de Delta Chat.</p>
     <div class="acciones"><button type="button" id="exportar">Exportar</button><button type="button" id="importar">Cargar un .zip</button></div><input type="file" id="fichero-zip" accept=".zip,application/zip" hidden>

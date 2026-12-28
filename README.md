@@ -2,7 +2,7 @@
 
 # CH9
 
-Vigila el canal 9 (emergencias) de la banda ciudadana. Graba cada mensaje, lo transcribe
+Vigila un canal de emergencias: el 9 de la banda ciudadana, desde un ordenador, o el 7 de PMR 446, desde un móvil Android. Graba cada mensaje, lo transcribe
 sin conexión y, si contiene **al menos una palabra** de tu lista, envía la grabación y el
 texto a un contacto de Delta Chat. Si el contacto contesta con texto o con una nota de voz,
 CH9 lo emite por la radio.
@@ -18,6 +18,7 @@ CH9 lo emite por la radio.
 | Mac con chip de Apple, macOS 14 o posterior | `CH9-…-macOS-Apple-Silicon.dmg` |
 | Mac con Intel, macOS 13.4 o posterior | `CH9-…-macOS-Intel.dmg` |
 | Linux y Raspberry Pi 4 (64 bits) | `./instalar.sh`, desde el código. Con `--servicio` arranca con el equipo |
+| Android 7 o posterior (64 bits) | `CH9-…-Android.apk` |
 
 ### Windows
 
@@ -38,10 +39,49 @@ ella tu carpeta `datos`, con CH9 cerrado.
 
 CH9 aparece arriba, en la barra de menús, no en el Dock.
 
+### Android
+
+Para vigilar el **canal 7 de PMR 446** con un walkie y un cable APRS. Aquí se transmite con el VOX del walkie: no hay PTT por cable.
+
+1. Instala el `.apk`. El móvil pedirá permiso para instalar apps de esa procedencia.
+2. Acepta el micrófono: es por donde entra el sonido del walkie. Descarga el modelo de voz con wifi: son 488 MB.
+3. Une el móvil y el walkie con el cable. En el walkie, pon el VOX en la sensibilidad más alta y quita el roger beep, el
+   pitido de las teclas y la doble escucha. Sigue el asistente.
+4. Activa «No molestar» en el móvil: cualquier sonido saldría por la radio.
+5. En el panel, en *Este móvil*, quita el ahorro de batería. Deja el móvil enchufado.
+
+Sigue escuchando con la pantalla apagada. La voz que lee los textos es la del propio móvil: instala la de tu idioma en
+*Este móvil → Voces del móvil*. El botón «Escuchar» suena por el altavoz del móvil, nunca por el cable. En PMR 446 cada país tiene sus
+normas sobre conectar equipos y transmitir sin nadie delante: consúltalas.
+
+## Conectar la emisora de CB
+
+Las emisoras de 27 MHz no suelen tener VOX. Sirve cualquier interfaz con audio de entrada y salida y PTT por puerto serie USB
+(EasyDigi y parecidas), Hamlib o, si la radio lo tiene, VOX. El sistema es el de [RadioChat](https://github.com/maxlinux2000/RadioChat).
+
+| Interfaz | Emisora |
+|---|---|
+| Salida del ordenador → transformador → **audio TX** | Entrada de audio del conector de micro |
+| **Audio RX** → transformador → entrada del ordenador | Salida auxiliar o de altavoz externo |
+| **PTT** (colector del optoacoplador) | Patilla PTT del micro |
+| **GND** del lado radio (emisor del optoacoplador) | Masa del micro |
+
+Las patillas del micro cambian de una emisora a otra: mira su manual. No unas la masa del ordenador con la de la radio.
+
+1. Con la emisora **apagada**, abre el asistente y elige *Puerto serie (USB)*, el puerto y la línea RTS.
+2. Enciéndela con carga artificial y pulsa «Probar solo el PTT»: tiene que transmitir 1 segundo **y volver**. Si no transmite,
+   prueba DTR. Si se queda transmitiendo, desenchufa el USB.
+3. Sigue el asistente con los volúmenes. Con PTT por cable, el pitido previo se queda en 100 ms.
+
+CH9 suelta el PTT aunque falle el sonido. Si no puede, avisa en rojo. Al enchufar el USB o encender el ordenador, la radio puede
+transmitir un instante: enciéndela después.
+
+En **Linux**, `./instalar.sh` da permiso para usar el puerto USB; después reinicia la sesión. Si el puerto no aparece y tienes `brltty`,
+se queda con los adaptadores CH340: `sudo apt remove brltty`.
+
 ## Poner en marcha
 
-1. Conecta el altavoz de la radio a la entrada de sonido, y la salida de sonido al micrófono
-   de la radio. Activa el **VOX** de la radio.
+1. Conecta la radio, como se explica arriba.
 2. Abre CH9. La web aparece en <http://localhost:8909/>.
 3. Pulsa **Descargar** para bajar los modelos de voz. Solo hace falta internet esta vez.
 4. Sigue el **asistente**: ajusta silencio, volumen de la radio, nivel de transmisión y pitido.
@@ -154,8 +194,11 @@ Contiene las claves de Delta Chat **sin cifrar** y las grabaciones: limita quié
 
 ## Licencias
 
-Piper, que genera la voz, es GPL-3.0; si distribuyes CH9 con él, tenlo en cuenta. Los paquetes de Windows y macOS
-lo incluyen, y traen las licencias de cada componente en `licencias`. Voces: español, alemán y portugués CC0; inglés,
+CH9 es software libre con licencia [GPL-3.0](LICENSE): puedes usarlo, cambiarlo y compartirlo, pero si lo distribuyes tienes que dar
+también el código, con la misma licencia. Se ofrece sin garantía.
+
+Piper, que genera la voz, también es GPL-3.0. Los paquetes de Windows y macOS
+lo incluyen, y traen las licencias de cada componente en `licencias`. El PTT, el permiso USB y el audio de Android vienen de RadioChat (GPL-3.0). Voces: español, alemán y portugués CC0; inglés,
 dominio público; francés CC-BY 4.0; catalán CC BY-SA 3.0; italiano, consulta su `MODEL_CARD`. Parakeet v3 es CC-BY-4.0.
 La de Zipformer (Kroko, de Banafo) no está clara y puede excluir el uso comercial: compruébala antes de distribuirlo.
 
@@ -168,7 +211,9 @@ La de Zipformer (Kroko, de Banafo) no está clara y puede excluir el uso comerci
 | `voz.py` | Voz a texto y texto a voz |
 | `palabras.py` | Búsqueda en la lista |
 | `avisos.py` | Delta Chat: vínculo, avisos, respuestas y copia |
-| `emision.py` | Pitido VOX, espera de canal y emisión |
+| `emision.py` | Pitido previo, espera de canal y emisión |
+| `ptt.py` | PTT por puerto serie o Hamlib |
+| `android.py`, `android/` | La app de Android |
 | `almacen.py` | Registro SQLite que une las piezas |
 | `paquete.py` | Exportar y cargar el `.zip` |
 | `textos/` | Traducciones: un `.json` por idioma |

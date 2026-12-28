@@ -14,12 +14,14 @@ from pathlib import Path
 from . import __version__
 from .almacen import Almacen
 from .config import POR_DEFECTO, Config
+from .ptt import AJUSTES
 from .textos import tr
 
 FORMATO = 1
 NOMBRE = re.compile(r"CH9_\d{8}_\d{2}-\d{2}\.zip")
 # Propios de cada equipo: ni se exportan ni se cambian al cargar.
-LOCALES = ("clave", "puerto", "red_local", "asistente_hecho")
+LOCALES = ("clave", "puerto", "red_local", "asistente_hecho", "volumen_movil",
+           "canal", "dispositivo", "salida") + AJUSTES
 FONDO = "fondo.img"
 PERMITIDOS = re.compile(r"(manifiesto\.json|ajustes\.json|ch9\.db|fondo\.img|identidad/[\w.-]+\.tar|"
                         r"audios/[\w-]+\.wav|registro/\d{4}-\d\d-\d\d\.txt)")

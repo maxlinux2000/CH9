@@ -1,6 +1,8 @@
 """Escucha continua. La captura nunca se detiene mientras se transcribe o envía."""
 import logging
+import os
 import queue
+import re
 import threading
 import time
 import wave
@@ -8,6 +10,7 @@ from collections import deque
 
 import numpy as np
 
+from . import sistema
 from .textos import tr
 
 log = logging.getLogger("ch9.audio")
@@ -102,6 +105,8 @@ def leer_wav(ruta):
 
 def decodificar(ruta, frecuencia=24000, maximo_s=300):
     """Lee cualquier audio de un móvil (AAC, Opus, MP3...) como mono de 16 bits."""
+    if sistema.movil:
+        return sistema.movil.decodificar(ruta, maximo_s)
     import av
     trozos, total = [], 0
     with av.open(str(ruta)) as c:
@@ -131,6 +136,17 @@ def cambiar_frecuencia(muestras, de, a):
     return np.concatenate([r.to_ndarray()[0] for f in (cuadro, None) for r in convertir.resample(f)])
 
 
+def comprimir(origen, carpeta):
+    """Deja en la carpeta una versión pequeña para enviar."""
+    destino = carpeta / (origen.stem + (".m4a" if sistema.movil else ".mp3"))
+    try:
+        (sistema.movil.comprimir if sistema.movil else a_mp3)(origen, destino)
+    except Exception:
+        destino.unlink(missing_ok=True)
+        raise
+    return destino
+
+
 def a_mp3(origen, destino):
     """MP3 porque se oye igual en Android, iPhone y ordenador."""
     import av
@@ -149,29 +165,66 @@ def a_mp3(origen, destino):
         c.mux(flujo.encode(None))
 
 
-def _nombres(sentido):
+def _usb(tarjeta):
+    """Conector USB de una tarjeta en Linux, como 1-2.4. No cambia aunque cambie su número."""
+    m = re.findall(r"/(\d+-[\d.]+)(?=[/:]|$)", os.path.realpath(f"/sys/class/sound/card{tarjeta}/device"))
+    return m[-1] if m else ""
+
+
+def tarjetas():
+    """Como en RadioChat: cada tarjeta se reconoce por su nombre real y, en Linux, su conector USB. Así se
+    distinguen dos iguales y da igual que el sistema las numere de otra forma al reiniciar."""
     import sounddevice as sd
-    sistemas = sd.query_hostapis()
-    return {i: f"{d['name']} [{sistemas[d['hostapi']]['name']}]"
-            for i, d in enumerate(sd.query_devices()) if d[f"max_{sentido}_channels"] > 0}
+    sistemas, lista, veces = sd.query_hostapis(), [], {}
+    for i, x in enumerate(sd.query_devices()):
+        api = sistemas[x["hostapi"]]["name"]
+        if "WDM-KS" in api:                 # acapara la tarjeta y repite las que ya salen por las otras vías
+            continue
+        nombre, m = x["name"], re.search(r"\s*\(hw:(\d+),(\d+)\)$", x["name"])
+        if m:                               # «USB Audio Device: - (hw:2,0)»: el 2 es lo que cambia
+            puerto = _usb(m[1])
+            nombre = nombre[:m.start()].rstrip(" :-") + (f" (USB {puerto})" if puerto else "") \
+                + (f" #{m[2]}" if m[2] != "0" else "")
+        clave = f"{nombre} [{api}]"
+        veces[clave] = veces.get(clave, 0) + 1
+        if veces[clave] > 1:                # iguales y sin nada que las distinga: por orden
+            clave = f"{nombre} ({veces[clave]}) [{api}]"
+        lista.append({"num": i, "clave": clave, "viejo": f"{x['name']} [{api}]",
+                      "input": x["max_input_channels"], "output": x["max_output_channels"]})
+    return lista
+
+
+def _sin_puerto(clave):
+    c = re.sub(r" \(USB [\d.-]+\)", "", clave)
+    return re.sub(r"[ :-]*\(hw:\d+,(\d+)\)", lambda m: "" if m[1] == "0" else f" #{m[1]}", c)
 
 
 def dispositivos():
-    return {"entradas": list(_nombres("input").values()), "salidas": list(_nombres("output").values())}
+    if sistema.movil:
+        return sistema.movil.dispositivos()
+    t = tarjetas()
+    return {"entradas": [x["clave"] for x in t if x["input"]], "salidas": [x["clave"] for x in t if x["output"]]}
 
 
-def buscar_dispositivo(nombre, sentido):
-    """Índice del dispositivo; None si se usa el predeterminado."""
-    import sounddevice as sd
+def buscar_dispositivo(nombre, sentido, lista=None):
+    """Índice del dispositivo; None si se usa el predeterminado. Si el elegido no está, lo dice: nunca abre otro."""
     if not nombre:
+        import sounddevice as sd
         if sd.default.device[0 if sentido == "input" else 1] < 0:
             raise RuntimeError(tr("no hay ninguna salida conectada" if sentido == "output"
                                else "no hay ninguna entrada conectada"))
         return None
-    for i, n in _nombres(sentido).items():
-        if n == nombre:
-            return i
-    raise RuntimeError(tr("no encuentro «{nombre}»", nombre=nombre))
+    v = [t for t in (tarjetas() if lista is None else lista) if t[sentido]]
+    for t in v:
+        if t["clave"] == nombre:
+            return t["num"]
+    # Cambiada de conector, o guardada por una versión anterior: vale si no hay duda de cuál es.
+    parecidas = [t for t in v if _sin_puerto(t["clave"]) == _sin_puerto(nombre)]
+    if len(parecidas) > 1:
+        parecidas = [t for t in parecidas if t["viejo"] == nombre]
+    if len(parecidas) == 1:
+        return parecidas[0]["num"]
+    raise RuntimeError(tr("no está conectada la tarjeta «{nombre}»", nombre=nombre))
 
 
 class Microfono:

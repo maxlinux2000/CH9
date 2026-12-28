@@ -2,7 +2,7 @@
 
 # CH9
 
-Überwacht den CB-Funk-Kanal 9 (Notruf). CH9 nimmt jede Nachricht auf, transkribiert sie offline und schickt,
+Überwacht einen Notrufkanal: CB-Funk-Kanal 9 vom Computer aus oder PMR-446-Kanal 7 vom Android-Handy aus. CH9 nimmt jede Nachricht auf, transkribiert sie offline und schickt,
 wenn **mindestens ein Wort** deiner Liste vorkommt, Aufnahme und Text an einen Delta-Chat-Kontakt. Antwortet
 der Kontakt mit Text oder einer Sprachnachricht, sendet CH9 die Antwort über Funk.
 
@@ -17,6 +17,7 @@ der Kontakt mit Text oder einer Sprachnachricht, sendet CH9 die Antwort über Fu
 | Mac mit Apple-Chip, macOS 14 oder neuer | `CH9-…-macOS-Apple-Silicon.dmg` |
 | Mac mit Intel, macOS 13.4 oder neuer | `CH9-…-macOS-Intel.dmg` |
 | Linux und Raspberry Pi 4 (64 Bit) | `./instalar.sh` aus dem Quellcode. Mit `--servicio` startet es mit dem Computer |
+| Android 7 oder neuer (64 Bit) | `CH9-…-Android.apk` |
 
 ### Windows
 
@@ -37,10 +38,49 @@ bei geschlossenem CH9 deinen Ordner `datos` hinein.
 
 CH9 erscheint oben in der Menüleiste, nicht im Dock.
 
+### Android
+
+Zum Überwachen von **PMR-446-Kanal 7** mit Handfunkgerät und APRS-Kabel. Gesendet wird hier über das VOX des Funkgeräts: PTT per Kabel gibt es nicht.
+
+1. Installiere die `.apk`. Das Handy fragt nach der Berechtigung, Apps aus dieser Quelle zu installieren.
+2. Erlaube das Mikrofon: Darüber kommt der Ton des Funkgeräts. Lade das Sprachmodell über WLAN herunter: Es hat 488 MB.
+3. Verbinde Handy und Funkgerät mit dem Kabel. Stelle am Funkgerät VOX auf höchste Empfindlichkeit und schalte Roger-Beep,
+   Tastentöne und Zweikanalüberwachung aus. Folge dem Assistenten.
+4. Schalte am Handy „Bitte nicht stören“ ein: Jeder Ton würde über Funk gesendet.
+5. Schalte im Bedienfeld unter *Dieses Handy* das Akkusparen aus. Lass das Handy am Ladegerät.
+
+Es hört auch bei ausgeschaltetem Bildschirm weiter zu. Texte liest die Stimme des Handys vor: Installiere die deiner Sprache unter
+*Dieses Handy → Stimmen des Handys*. „Anhören“ läuft über den Lautsprecher des Handys, nie über das Kabel. Für PMR 446 hat jedes Land
+eigene Regeln zum Anschluss von Geräten und zum unbeaufsichtigten Senden: Informiere dich.
+
+## CB-Funkgerät anschließen
+
+27-MHz-Geräte haben meist kein VOX. Geeignet ist jedes Interface mit Audioein- und -ausgang und PTT über einen seriellen USB-Anschluss (EasyDigi
+und ähnliche), Hamlib oder, falls das Funkgerät es hat, VOX. Das System stammt aus [RadioChat](https://github.com/maxlinux2000/RadioChat).
+
+| Interface | Funkgerät |
+|---|---|
+| Computerausgang → Übertrager → **TX-Audio** | Audioeingang der Mikrofonbuchse |
+| **RX-Audio** → Übertrager → Computereingang | Zusatz- oder externer Lautsprecherausgang |
+| **PTT** (Kollektor des Optokopplers) | PTT-Pin des Mikrofons |
+| **GND** der Funkseite (Emitter des Optokopplers) | Masse des Mikrofons |
+
+Die Mikrofonbelegung ist von Gerät zu Gerät verschieden: Sieh im Handbuch nach. Verbinde die Masse des Computers nicht mit der des Funkgeräts.
+
+1. Öffne bei **ausgeschaltetem** Funkgerät den Assistenten und wähle *Serieller Anschluss (USB)*, den Anschluss und die Leitung RTS.
+2. Schalte es mit Dummyload ein und klicke auf „Nur PTT testen“: Es muss 1 Sekunde senden **und dann aufhören**. Sendet es nicht,
+   versuche DTR. Sendet es weiter, ziehe den USB-Stecker.
+3. Mach im Assistenten mit den Lautstärken weiter. Bei PTT per Kabel bleibt der Piepton vorab bei 100 ms.
+
+CH9 lässt PTT auch dann los, wenn der Ton ausfällt. Gelingt das nicht, warnt es in Rot. Beim Einstecken des USB-Kabels oder beim Start des Computers kann das
+Funkgerät kurz senden: Schalte es danach ein.
+
+Unter **Linux** erteilt `./instalar.sh` die Berechtigung für den USB-Anschluss; melde dich danach neu an. Erscheint der Anschluss nicht und ist `brltty`
+installiert, belegt es CH340-Adapter: `sudo apt remove brltty`.
+
 ## In Betrieb nehmen
 
-1. Verbinde den Lautsprecher des Funkgeräts mit dem Toneingang und den Tonausgang mit dem Mikrofoneingang
-   des Funkgeräts. Schalte am Funkgerät **VOX** ein.
+1. Schließe das Funkgerät an, wie oben beschrieben.
 2. Öffne CH9. Die Webseite erscheint unter <http://localhost:8909/>.
 3. Klicke auf **Herunterladen**, um die Sprachmodelle zu holen. Nur dieses eine Mal ist Internet nötig.
 4. Folge dem **Assistenten**: Er stellt Stille, Lautstärke des Funkgeräts, Sendepegel und Piepton ein.
@@ -152,8 +192,11 @@ Dort liegen die Delta-Chat-Schlüssel **unverschlüsselt** und die Aufnahmen: Be
 
 ## Lizenzen
 
-Piper, das die Stimme erzeugt, steht unter GPL-3.0; beachte das, wenn du CH9 damit weitergibst. Die Pakete für Windows und macOS
-enthalten es, und die Lizenzen aller Komponenten liegen in `licencias`. Stimmen: Spanisch, Deutsch und Portugiesisch CC0; Englisch
+CH9 ist freie Software unter der Lizenz [GPL-3.0](LICENSE): Du darfst es benutzen, ändern und weitergeben. Gibst du es weiter, musst du auch
+den Quellcode unter derselben Lizenz bereitstellen. Es gibt keine Gewährleistung.
+
+Piper, das die Stimme erzeugt, steht ebenfalls unter GPL-3.0. Die Pakete für Windows und macOS
+enthalten es, und die Lizenzen aller Komponenten liegen in `licencias`. PTT, USB-Berechtigung und Android-Audio stammen aus RadioChat (GPL-3.0). Stimmen: Spanisch, Deutsch und Portugiesisch CC0; Englisch
 gemeinfrei; Französisch CC-BY 4.0; Katalanisch CC BY-SA 3.0; Italienisch siehe `MODEL_CARD`. Parakeet v3 steht unter CC-BY-4.0.
 Die Lizenz von Zipformer (Kroko, von Banafo) ist unklar und schließt kommerzielle Nutzung möglicherweise aus: Prüfe sie vor der Weitergabe.
 
@@ -166,7 +209,9 @@ Die Lizenz von Zipformer (Kroko, von Banafo) ist unklar und schließt kommerziel
 | `voz.py` | Sprache zu Text und Text zu Sprache |
 | `palabras.py` | Suche in der Wortliste |
 | `avisos.py` | Delta Chat: Verknüpfung, Alarme, Antworten und Sicherung |
-| `emision.py` | VOX-Piepton, Warten auf den Kanal und Senden |
+| `emision.py` | Piepton vorab, Warten auf den Kanal und Senden |
+| `ptt.py` | PTT über seriellen Anschluss oder Hamlib |
+| `android.py`, `android/` | Die Android-App |
 | `almacen.py` | SQLite-Datenbank, die alles verbindet |
 | `paquete.py` | `.zip` exportieren und laden |
 | `textos/` | Übersetzungen: eine `.json` pro Sprache |

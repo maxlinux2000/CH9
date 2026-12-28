@@ -1,0 +1,6 @@
+construye/
+salida/
+.gradle/
+**/build/
+local.properties
+*.jks
