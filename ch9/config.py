@@ -6,9 +6,12 @@ import sys
 import threading
 from pathlib import Path
 
+from .textos import IDIOMAS, PALABRAS, tr, usar
+
 POR_DEFECTO = {
+    "lengua": "",               # de la interfaz y los avisos; vacío = la elige la web al abrirse
     "estacion": "CH9",
-    "palabras": ["ayuda", "fuego", "accidente", "emergencia", "simulacro"],
+    "palabras": PALABRAS["es"],
     "dispositivo": "",          # vacío = entrada predeterminada del sistema
     "umbral_db": -40.0,         # nivel a partir del cual se graba
     "silencio_s": 1.5,          # silencio que da por terminado un mensaje
@@ -43,8 +46,11 @@ LIMITES = {
 
 
 def carpeta_datos() -> Path:
+    programa = Path(__file__).resolve().parent.parent
     if os.environ.get("CH9_DATOS"):
         return Path(os.environ["CH9_DATOS"]).expanduser().resolve()
+    if (programa / "portable.txt").exists():        # versión portable: todo en su carpeta
+        return programa / "datos"
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA", Path.home()))
     elif sys.platform == "darwin":
@@ -52,6 +58,14 @@ def carpeta_datos() -> Path:
     else:
         base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
     return base / "CH9"
+
+
+def lengua_guardada() -> str:
+    """Para la ayuda de la línea de órdenes, antes de cargar nada."""
+    try:
+        return json.loads((carpeta_datos() / "ajustes.json").read_text(encoding="utf-8")).get("lengua", "es")
+    except (OSError, ValueError):
+        return "es"
 
 
 class Config:
@@ -64,9 +78,11 @@ class Config:
         if self.fichero.exists():
             guardado = json.loads(self.fichero.read_text(encoding="utf-8"))
             self._datos.update({k: v for k, v in guardado.items() if k in POR_DEFECTO})
+            self._datos["lengua"] = guardado.get("lengua", "es")     # hasta la 0.3 solo había español
         if not self._datos["clave"]:
             self._datos["clave"] = secrets.token_urlsafe(12)
             self._guardar(self._datos)
+        usar(self._datos["lengua"])
 
     def __getitem__(self, clave):
         return self._datos[clave]
@@ -79,29 +95,32 @@ class Config:
         nuevos = {}
         for clave, valor in cambios.items():
             if clave not in POR_DEFECTO or clave == "clave":
-                raise ValueError(f"Ajuste desconocido: {clave}")
+                raise ValueError(tr("Ajuste desconocido: {clave}", clave=clave))
             base = POR_DEFECTO[clave]
             if clave == "palabras":
                 if isinstance(valor, str):
                     valor = valor.replace("\n", ",").split(",")
                 if not isinstance(valor, list):
-                    raise ValueError("La lista de palabras no es válida")
+                    raise ValueError(tr("La lista de palabras no es válida"))
                 valor = list(dict.fromkeys(str(p).strip() for p in valor if str(p).strip()))
                 if not any(c.isalnum() for p in valor for c in p):
-                    raise ValueError("Pon al menos una palabra de alerta")
+                    raise ValueError(tr("Pon al menos una palabra de alerta"))
             elif isinstance(base, bool):
                 if not isinstance(valor, bool):
-                    raise ValueError(f"Valor no válido en {clave}")
+                    raise ValueError(tr("Valor no válido en {clave}", clave=clave))
             elif isinstance(base, (int, float)):
                 try:
                     valor = type(base)(valor)
                 except (TypeError, ValueError):
-                    raise ValueError(f"{clave} tiene que ser un número") from None
+                    raise ValueError(tr("{clave} tiene que ser un número", clave=clave)) from None
                 menor, mayor = LIMITES[clave]
                 if not menor <= valor <= mayor:
-                    raise ValueError(f"{clave} tiene que estar entre {menor} y {mayor}")
+                    raise ValueError(tr("{clave} tiene que estar entre {menor} y {mayor}",
+                                        clave=clave, menor=menor, mayor=mayor))
             elif clave == "fondo" and valor not in ("dibujos", "imagen", "liso"):
-                raise ValueError("Fondo desconocido")
+                raise ValueError(tr("Fondo desconocido"))
+            elif clave == "lengua" and valor not in ("", *IDIOMAS):
+                raise ValueError(tr("Idioma desconocido"))
             else:
                 valor = str(valor).strip()[:200]
             nuevos[clave] = valor
@@ -109,6 +128,7 @@ class Config:
             datos = {**self._datos, **nuevos}
             self._guardar(datos)
             self._datos = datos
+        usar(datos["lengua"])
 
     def _guardar(self, datos):
         temporal = self.fichero.with_suffix(".tmp")

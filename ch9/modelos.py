@@ -10,6 +10,8 @@ import threading
 import urllib.request
 from pathlib import Path
 
+from .textos import tr
+
 log = logging.getLogger("ch9.modelos")
 BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
 RECONOCEDORES = {
@@ -36,7 +38,7 @@ VOCES = {
            "U, dos, tres, quatre, cinc. Prova de so."),
     "de": ("Deutsch", "de_DE-thorsten-medium", "50487d9c95fdf2191f31d2588569381063ba1591dcd4c7d4bdd30f12b2191714",
            "Eins, zwei, drei, vier, fünf. Tonprobe."),
-    "en": ("English", "en_US-ljspeech-medium", "3dfb4b759d8be032a4903a9538d128b0fda2a06ab1de6cbc2d93a97e2dd83dba",
+    "en": ("English (UK)", "en_GB-cori-medium", "49c9a5361bbdd95d7ca9687c4de11e5908481f65e7c7c368960df79949fdac2b",
            "One, two, three, four, five. Sound check."),
     "fr": ("Français", "fr_FR-siwis-medium", "375909aa30842b3a4efa10b1beb1d761af792960ae6873b4d53889f96c66195b",
            "Un, deux, trois, quatre, cinq. Essai de son."),
@@ -46,9 +48,14 @@ VOCES = {
            "Um, dois, três, quatro, cinco. Teste de som."),
 }
 CATALOGO = {k: {**m, "ruta": "asr-models/"} for k, m in RECONOCEDORES.items()}
-CATALOGO |= {f"voz-{k}": {"titulo": f"Voz sintética: {titulo}", "nombre": f"vits-piper-{voz}", "sha256": huella,
+CATALOGO |= {f"voz-{k}": {"titulo": titulo, "nombre": f"vits-piper-{voz}", "sha256": huella,
                           "megas": 67, "ficheros": (f"{voz}.onnx", f"{voz}.onnx.json"), "ruta": "tts-models/"}
              for k, (titulo, voz, huella, _) in VOCES.items()}
+
+
+def titulo(clave) -> str:
+    nombre = CATALOGO[clave]["titulo"]
+    return tr("Voz sintética: {idioma}", idioma=nombre) if clave.startswith("voz-") else tr(nombre)
 
 
 def memoria_gb() -> float:
@@ -68,7 +75,8 @@ def reconocedor(config) -> str:
     """El elegido, o el que cabe en la memoria del equipo."""
     if config["modelo"] in RECONOCEDORES:
         return config["modelo"]
-    return "parakeet" if memoria_gb() >= 3 else "zipformer"
+    # Zipformer solo entiende español (y algo de catalán).
+    return "parakeet" if memoria_gb() >= 3 or config["idioma"] not in ("es", "ca") else "zipformer"
 
 
 class Modelos:
@@ -100,7 +108,7 @@ class Modelos:
                 if not self.instalado(clave):
                     self._bajar(clave)
         except Exception as e:
-            self.error = f"No se pudo descargar «{CATALOGO[self.bajando]['titulo']}»: {e}"
+            self.error = tr("No se pudo descargar «{que}»: {error}", que=titulo(self.bajando), error=e)
             log.error(self.error)
         finally:
             self.bajando = ""
@@ -125,7 +133,7 @@ class Modelos:
                     leido += len(trozo)
                     self.progreso = min(95, int(95 * leido / total))
             if huella.hexdigest() != m["sha256"]:
-                raise RuntimeError("la descarga está dañada; vuelve a intentarlo")
+                raise RuntimeError(tr("la descarga está dañada; vuelve a intentarlo"))
             shutil.rmtree(provisional, ignore_errors=True)
             with tarfile.open(paquete, "r:bz2") as t:
                 t.extractall(provisional, filter="data")

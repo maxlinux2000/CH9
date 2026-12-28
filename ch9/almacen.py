@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from .palabras import normalizar
+from .textos import tr
 
 CONTEXTO = 5            # mensajes anteriores a la alerta que también se envían
 TITULO = 60
@@ -118,15 +119,15 @@ class Almacen:
                 aviso = "pendiente"
             self._bd.execute("UPDATE mensajes SET estado='hecho', texto=?, error='', palabras=?, aviso=? WHERE id=?",
                              (texto, ", ".join(halladas), aviso, fila["id"]))
-        self.anotar(fila["fecha"], "RADIO" if fila["sentido"] == "rx" else f"RESPUESTA ({fila['origen']})",
-                    (f"[ALERTA: {', '.join(halladas)}] " if halladas else "") + (texto or "(sin voz reconocible)"))
+        self.anotar(fila["fecha"], "RADIO" if fila["sentido"] == "rx" else tr("RESPUESTA ({quien})", quien=fila["origen"]),
+                    (tr("[ALERTA: {palabras}] ", palabras=", ".join(halladas)) if halladas else "") + (texto or tr("(sin voz reconocible)")))
 
     def respuesta(self, conv, origen, texto="", audio="", segundos=0.0, ref=None, fecha=None, auto=True):
         """Guarda una respuesta para emitir. Cada mensaje de Delta Chat entra una sola vez."""
         with self._cerrojo, self._bd:
             ahora = time.time()
             if not self.conversacion(conv):
-                raise ValueError("Esa conversación ya no existe")
+                raise ValueError(tr("Esa conversación ya no existe"))
             self._bd.execute("UPDATE conversaciones SET ultimo=MAX(ultimo,?) WHERE id=?", (ahora, conv))
             id_ = self._bd.execute(
                 "INSERT INTO mensajes(fecha, audio, segundos, conv, sentido, origen, texto, ref, tx, estado) "
@@ -134,7 +135,7 @@ class Almacen:
                 (fecha or ahora, audio, segundos, conv, origen, texto, ref,
                  "pendiente" if auto else "manual", "nuevo" if audio else "hecho")).lastrowid
         if texto:
-            self.anotar(ahora, f"RESPUESTA ({origen})", texto)
+            self.anotar(ahora, tr("RESPUESTA ({quien})", quien=origen), texto)
         return id_
 
     def anotar(self, fecha, quien, texto):
@@ -212,7 +213,7 @@ class Almacen:
             (SELECT GROUP_CONCAT(palabras, ', ') FROM mensajes m WHERE m.conv=c.id AND palabras<>'') AS palabras
             FROM conversaciones c WHERE {' AND '.join(filtro)} ORDER BY c.ultimo DESC LIMIT ?""", *args, cuantas)
         for f in filas:
-            titulo = f["titulo"] or "(sin voz reconocible)"
+            titulo = f["titulo"] or tr("(sin voz reconocible)")
             f["titulo"] = titulo if len(titulo) <= TITULO else titulo[:TITULO].rsplit(" ", 1)[0] + "…"
             f["palabras"] = ", ".join(dict.fromkeys((f["palabras"] or "").split(", "))) if f["palabras"] else ""
         return filas
@@ -256,7 +257,7 @@ class Almacen:
             with self._bd:
                 for c in convs:
                     if self._leer("SELECT 1 FROM mensajes WHERE conv=? AND tx='emitiendo'", c):
-                        raise ValueError("Una de las conversaciones se está emitiendo. Detén la emisión o espera")
+                        raise ValueError(tr("Una de las conversaciones se está emitiendo. Detén la emisión o espera"))
                 for c in convs:
                     audios += [f for f in self._leer("SELECT * FROM mensajes WHERE conv=? AND audio<>''", c)]
                     self._bd.execute("DELETE FROM enviados WHERE mensaje IN (SELECT id FROM mensajes WHERE conv=?)", (c,))

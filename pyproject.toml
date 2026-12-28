@@ -17,6 +17,7 @@ dependencies = [
   "deltachat-rpc-client==2.73.0",
   "deltachat-rpc-server==2.73.0",
   "certifi",
+  "pyobjc-framework-Cocoa>=11; sys_platform == 'darwin'",
 ]
 
 [project.optional-dependencies]
@@ -26,10 +27,11 @@ pruebas = ["pytest"]
 ch9 = "ch9.cli:main"
 
 [tool.setuptools]
-packages = ["ch9"]
+packages = ["ch9", "ch9.textos"]
 
 [tool.setuptools.dynamic]
 version = { attr = "ch9.__version__" }
 
 [tool.setuptools.package-data]
-ch9 = ["web/*"]
+ch9 = ["web/*", "web/banderas/*"]
+"ch9.textos" = ["*.json"]

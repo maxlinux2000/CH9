@@ -9,6 +9,7 @@ import numpy as np
 from .audio import leer_wav
 from .modelos import CATALOGO, reconocedor
 from .palabras import buscar
+from .textos import tr
 
 log = logging.getLogger("ch9.voz")
 
@@ -68,11 +69,11 @@ class Locutor:
         """Devuelve (muestras int16, frecuencia)."""
         clave = f"voz-{idioma}"
         if not self.modelos.instalado(clave):
-            raise RuntimeError("Falta descargar la voz sintética")
+            raise RuntimeError(tr("Falta descargar la voz sintética"))
         # Emoticonos y símbolos se leerían en voz alta o darían ruidos.
         texto = " ".join(re.sub(r"https?://\S+|[^\w\s.,;:!?¡¿%/€$()'\"+-]", " ", texto).split())
         if not re.search(r"\w", texto):
-            raise ValueError("No hay nada que leer en ese texto")
+            raise ValueError(tr("No hay nada que leer en ese texto"))
         with self._cerrojo:
             from piper_tts import PiperVoice, SynthesisConfig
             if self._cargado != clave:

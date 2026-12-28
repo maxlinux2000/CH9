@@ -8,6 +8,8 @@ from collections import deque
 
 import numpy as np
 
+from .textos import tr
+
 log = logging.getLogger("ch9.audio")
 BLOQUE_S = 0.03
 PREVIO_S = 0.5      # audio anterior a la apertura, para no comerse la primera sílaba
@@ -104,18 +106,18 @@ def decodificar(ruta, frecuencia=24000, maximo_s=300):
     trozos, total = [], 0
     with av.open(str(ruta)) as c:
         if not c.streams.audio:
-            raise ValueError("el fichero no contiene audio")
+            raise ValueError(tr("el fichero no contiene audio"))
         convertir = av.AudioResampler(format="s16", layout="mono", rate=frecuencia)
         for cuadro in c.decode(c.streams.audio[0]):
             for r in convertir.resample(cuadro):
                 trozos.append(r.to_ndarray()[0])
                 total += len(trozos[-1])
             if total > maximo_s * frecuencia:
-                raise ValueError(f"el audio dura más de {maximo_s // 60} minutos")
+                raise ValueError(tr("el audio dura más de {n} minutos", n=maximo_s // 60))
         for r in convertir.resample(None):
             trozos.append(r.to_ndarray()[0])
     if not total:
-        raise ValueError("el audio está vacío")
+        raise ValueError(tr("el audio está vacío"))
     return np.concatenate(trozos), frecuencia
 
 
@@ -163,12 +165,13 @@ def buscar_dispositivo(nombre, sentido):
     import sounddevice as sd
     if not nombre:
         if sd.default.device[0 if sentido == "input" else 1] < 0:
-            raise RuntimeError("no hay ninguna %s conectada" % ("salida" if sentido == "output" else "entrada"))
+            raise RuntimeError(tr("no hay ninguna salida conectada" if sentido == "output"
+                               else "no hay ninguna entrada conectada"))
         return None
     for i, n in _nombres(sentido).items():
         if n == nombre:
             return i
-    raise RuntimeError(f"no encuentro «{nombre}»")
+    raise RuntimeError(tr("no encuentro «{nombre}»", nombre=nombre))
 
 
 class Microfono:
@@ -198,7 +201,7 @@ class Microfono:
                 try:
                     yield self.cola.get(timeout=3)
                 except queue.Empty:
-                    raise RuntimeError("La entrada de sonido ha dejado de responder") from None
+                    raise RuntimeError(tr("La entrada de sonido ha dejado de responder")) from None
 
 
 class Escucha(threading.Thread):
@@ -270,7 +273,7 @@ class Escucha(threading.Thread):
     def calibrar(self):
         """Umbral 8 dB por encima del ruido de los últimos segundos sin voz."""
         if len(self.recientes) < self.recientes.maxlen:
-            raise ValueError("Espera unos segundos con la escucha en marcha")
+            raise ValueError(tr("Espera unos segundos con la escucha en marcha"))
         ruido = float(np.percentile(list(self.recientes), 95))
         umbral = round(min(-6.0, max(-70.0, ruido + 8)), 1)
         self.config.cambiar({"umbral_db": umbral})

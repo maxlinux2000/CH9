@@ -14,6 +14,7 @@ from pathlib import Path
 from . import __version__
 from .almacen import Almacen
 from .config import POR_DEFECTO, Config
+from .textos import tr
 
 FORMATO = 1
 NOMBRE = re.compile(r"CH9_\d{8}_\d{2}-\d{2}\.zip")
@@ -68,13 +69,13 @@ def _abrir(fichero):
         z = zipfile.ZipFile(fichero)
         m = json.loads(z.read("manifiesto.json"))
         if not isinstance(m, dict) or m.get("formato") != FORMATO:
-            raise ValueError("Este .zip es de una versión de CH9 que no conozco")
+            raise ValueError(tr("Este .zip es de una versión de CH9 que no conozco"))
     except (zipfile.BadZipFile, KeyError, UnicodeDecodeError, json.JSONDecodeError):
-        raise ValueError("Este fichero no es una exportación de CH9") from None
+        raise ValueError(tr("Este fichero no es una exportación de CH9")) from None
     nombres = z.namelist()
     if len(nombres) != len(set(nombres)) or not all(PERMITIDOS.fullmatch(n) for n in nombres) \
             or not {"ch9.db", "ajustes.json"} <= set(nombres):
-        raise ValueError("El .zip contiene ficheros que no son de CH9 o le faltan")
+        raise ValueError(tr("El .zip contiene ficheros que no son de CH9 o le faltan"))
     return z, m
 
 
@@ -95,11 +96,11 @@ def preparar(fichero, config, avisador, frase=""):
     try:
         with z:
             if sum(i.file_size for i in z.infolist()) > shutil.disk_usage(pendiente).free * 0.9:
-                raise ValueError("No hay espacio en el disco para cargarlo")
+                raise ValueError(tr("No hay espacio en el disco para cargarlo"))
             try:
                 z.extractall(pendiente)         # comprueba también la suma de cada fichero
             except (zipfile.BadZipFile, OSError, EOFError) as e:
-                raise ValueError(f"El .zip está dañado: {e}") from None
+                raise ValueError(tr("El .zip está dañado: {error}", error=e)) from None
         for c in ("audios", "registro"):
             (pendiente / c).mkdir(exist_ok=True)
         copias = list((pendiente / "identidad").glob("*.tar"))
@@ -121,11 +122,11 @@ def _revisar_base(pendiente, con_identidad, actual):
     try:
         a = Almacen(pendiente)
     except sqlite3.DatabaseError:
-        raise ValueError("La base de datos del .zip está dañada") from None
+        raise ValueError(tr("La base de datos del .zip está dañada")) from None
     try:
         a.tras_importar(None if con_identidad else actual / "ch9.db")
     except sqlite3.DatabaseError:
-        raise ValueError("La base de datos del .zip está dañada") from None
+        raise ValueError(tr("La base de datos del .zip está dañada")) from None
     finally:
         a.cerrar()
 

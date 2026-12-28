@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from .audio import a_mp3, decodificar, guardar_wav
+from .textos import tr
 
 log = logging.getLogger("ch9.avisos")
 CLAVE_DESTINO = "ui.avisos.chat_id"     # viaja dentro de la copia de seguridad
@@ -17,6 +18,9 @@ PROPIO = 1                              # identificador de uno mismo en Delta Ch
 AYUDA = ("Contesta con texto o con un audio y lo emitiré por radio.\n"
          "/parar: detiene la emisión y deja de enviarte esta conversación\n"
          "/estado: dice si CH9 está a la escucha")
+# Las órdenes valen en cualquier idioma, esté como esté la interfaz.
+PARAR = {"/parar", "/para", "/stop", "/stopp", "/arret", "/arrêt", "/ferma"}
+ESTADO = {"/estado", "/status", "/etat", "/état", "/stato"}
 
 
 def _binario():
@@ -94,9 +98,9 @@ class Avisador(threading.Thread):
             try:
                 self.error, self.vinculando, self.qr_svg = "", True, ""
                 if self.cuenta is None:
-                    raise RuntimeError("Delta Chat todavía no ha arrancado")
+                    raise RuntimeError(tr("Delta Chat todavía no ha arrancado"))
                 if self.destino:
-                    raise RuntimeError("Ya hay un destinatario")
+                    raise RuntimeError(tr("Ya hay un destinatario"))
                 if not self.cuenta.is_configured():
                     self.cuenta.set_config("bot", "1")
                     self._crear_cuenta()
@@ -107,7 +111,7 @@ class Avisador(threading.Thread):
                 self.qr_svg = self.rpc.create_qr_svg(self.cuenta.id, self._enlace)
             except Exception as e:
                 self.vinculando = False
-                self.error = f"No se pudo preparar el QR: {e}"
+                self.error = tr("No se pudo preparar el QR: {error}", error=e)
                 log.error(self.error)
 
     def _eventos(self, rpc, cuenta):
@@ -118,7 +122,7 @@ class Avisador(threading.Thread):
                 try:
                     self._vinculado(ev.chat_id)
                 except Exception as e:
-                    self.error = f"Fallo al terminar el vínculo: {e}"
+                    self.error = tr("Fallo al terminar el vínculo: {error}", error=e)
                     log.exception(self.error)
             elif ev.kind == "Error":
                 log.warning("Delta Chat: %s", ev.get("msg"))
@@ -131,7 +135,8 @@ class Avisador(threading.Thread):
         self.vinculando = False
         log.info("Vinculado con %s", self.destino)
         self._chat().send_message(
-            text=f"✅ {self.config['estacion']}: vinculado. Aquí llegarán las alertas del canal 9.\n\n{AYUDA}")
+            text=tr("✅ {estacion}: vinculado. Aquí llegarán las alertas del canal 9.",
+                    estacion=self.config["estacion"]) + "\n\n" + tr(AYUDA))
 
     def desvincular(self):
         with self.cerrojo:
@@ -147,17 +152,18 @@ class Avisador(threading.Thread):
     def redactar(self, fila) -> str:
         hora = time.strftime("%H:%M:%S", time.localtime(fila["fecha"]))
         if fila["reenvio"]:
-            quien = "Radio" if fila["sentido"] == "rx" else f"Respuesta de {fila['origen']}"
-            alerta = f"\nPalabras: {fila['palabras']}" if fila["palabras"] else ""
+            quien = "Radio" if fila["sentido"] == "rx" else tr("Respuesta de {quien}", quien=fila["origen"])
+            alerta = "\n" + tr("Palabras: {palabras}", palabras=fila["palabras"]) if fila["palabras"] else ""
             return (f"📤 {quien} · {time.strftime('%d/%m/%Y', time.localtime(fila['fecha']))} {hora}{alerta}\n\n"
-                    + (f"«{fila['texto']}»" if fila["texto"] else "(Sin texto: escucha la grabación)"))
-        texto = f"«{fila['texto']}»" if fila["texto"] else "(No se entiende: escucha la grabación)"
+                    + (f"«{fila['texto']}»" if fila["texto"] else tr("(Sin texto: escucha la grabación)")))
+        texto = f"«{fila['texto']}»" if fila["texto"] else tr("(No se entiende: escucha la grabación)")
         if fila["palabras"]:
             dia = time.strftime("%d/%m/%Y", time.localtime(fila["fecha"]))
-            return (f"🚨 {self.config['estacion']}: ALERTA EN CANAL 9\nPalabras: {fila['palabras']}\n"
+            return (tr("🚨 {estacion}: ALERTA EN CANAL 9", estacion=self.config["estacion"]) + "\n"
+                    + tr("Palabras: {palabras}", palabras=fila["palabras"]) + "\n" +
                     f"{dia} {hora} · {fila['segundos']:.0f} s\n\n{texto}\n\n"
-                    "Contesta con texto o audio para responder por radio.")
-        return f"{'◽ Antes' if self.almacen.es_previo(fila) else '↪️ Sigue'} · {hora}\n{texto}"
+                    + tr("Contesta con texto o audio para responder por radio."))
+        return f"{tr('◽ Antes' if self.almacen.es_previo(fila) else '↪️ Sigue')} · {hora}\n{texto}"
 
     def _enviar(self, fila):
         """Entrega el aviso al núcleo, que lo cifra y reintenta mientras no haya red."""
@@ -173,7 +179,7 @@ class Avisador(threading.Thread):
                 adjunto.unlink(missing_ok=True)
                 adjunto = origen
         elif fila["sentido"] == "rx" or fila["audio"]:
-            texto += "\n\n(La grabación ya no está disponible)"
+            texto += "\n\n" + tr("(La grabación ya no está disponible)")
         msg = self._chat().send_message(text=texto, file=str(adjunto) if adjunto else None)
         self.almacen.aviso_en_cola(fila["id"], msg.id)
         if adjunto and adjunto != origen:
@@ -201,7 +207,7 @@ class Avisador(threading.Thread):
                     self.almacen.cambiar(fila["id"], aviso="enviado", error="")
                     log.info("Aviso %s aceptado por el servidor", fila["id"])
                 elif msg.state == FALLIDO:
-                    self._reintentar(fila, msg.get("error") or "rechazado por el servidor")
+                    self._reintentar(fila, msg.get("error") or tr("rechazado por el servidor"))
             avisos = self.almacen.avisos_pendientes()
             # Los reenvíos a mano van de uno en uno y despacio: el servidor limita los
             # mensajes por minuto y una alerta nueva tiene que encontrar sitio.
@@ -217,7 +223,7 @@ class Avisador(threading.Thread):
             horas = self.config["latido_horas"]
             if horas and time.time() - self.ultimo_latido >= horas * 3600:
                 self.ultimo_latido = time.time()
-                self._chat().send_message(text=f"💚 {self.config['estacion']}: sigo a la escucha.")
+                self._chat().send_message(text=tr("💚 {estacion}: sigo a la escucha.", estacion=self.config["estacion"]))
 
     # --- Respuestas ---
     def recibir(self):
@@ -240,7 +246,7 @@ class Avisador(threading.Thread):
                             self._atender(s)
                         except Exception as e:
                             log.exception("Respuesta %s no válida", id_)
-                            self.contestar(id_, f"❌ No puedo usar ese mensaje: {e}")
+                            self.contestar(id_, tr("❌ No puedo usar ese mensaje: {error}", error=e))
                     msg.mark_seen()
                 self.almacen.atender(id_)
 
@@ -250,10 +256,10 @@ class Avisador(threading.Thread):
             return self._orden(s.id, texto.split()[0].lower(), s)
         audio = s.view_type in ("Voice", "Audio") or (s.file_mime or "").startswith("audio/")
         if not audio and not texto:
-            return self.contestar(s.id, "Solo puedo emitir texto o audio.")
+            return self.contestar(s.id, tr("Solo puedo emitir texto o audio."))
         conv = self._conversacion(s)
         if conv is None:
-            return self.contestar(s.id, "No hay ninguna alerta a la que responder, así que no emito nada.")
+            return self.contestar(s.id, tr("No hay ninguna alerta a la que responder, así que no emito nada."))
         comun = dict(ref=s.id, fecha=min(s.timestamp, time.time()), auto=self.config["emitir_auto"])
         if audio:
             datos, frecuencia = decodificar(s.file)
@@ -263,7 +269,7 @@ class Avisador(threading.Thread):
         if texto:
             self.almacen.respuesta(conv, self.destino, texto=texto[:1000], **comun)
         if not self.config["emitir_auto"]:
-            self.contestar(s.id, "Recibido. Está a la espera de que alguien autorice la emisión en CH9.")
+            self.contestar(s.id, tr("Recibido. Está a la espera de que alguien autorice la emisión en CH9."))
 
     def _conversacion(self, s):
         """La del aviso citado; si no cita ninguno, la última alerta."""
@@ -276,13 +282,13 @@ class Avisador(threading.Thread):
         return ultima["id"] if ultima else None
 
     def _orden(self, id_, orden, s):
-        if orden == "/parar":
+        if orden in PARAR:
             self.detener_emision()
             conv = self._conversacion(s)
             if conv is not None:
                 self.almacen.seguir(conv, False)
-            return self.contestar(id_, "Parado. Te avisaré de nuevo si aparece otra palabra de alerta.")
-        self.contestar(id_, self.resumen() if orden == "/estado" else AYUDA)
+            return self.contestar(id_, tr("Parado. Te avisaré de nuevo si aparece otra palabra de alerta."))
+        self.contestar(id_, self.resumen() if orden in ESTADO else tr(AYUDA))
 
     def contestar(self, ref, texto):
         """Informa al contacto, citando su mensaje."""
@@ -297,8 +303,8 @@ class Avisador(threading.Thread):
     def probar(self):
         with self.cerrojo:
             if self.cuenta is None or not self.destino:
-                raise ValueError("Primero vincula un destinatario")
-            self._chat().send_message(text=f"🔧 {self.config['estacion']}: mensaje de prueba.")
+                raise ValueError(tr("Primero vincula un destinatario"))
+            self._chat().send_message(text=tr("🔧 {estacion}: mensaje de prueba.", estacion=self.config["estacion"]))
 
     def run(self):
         while not self.parar.is_set():
@@ -307,7 +313,7 @@ class Avisador(threading.Thread):
                     self.conectar()
                     self.error = ""
                 elif self.rpc.process.poll() is not None:
-                    self.error = "Delta Chat se ha cerrado; reiniciando"
+                    self.error = tr("Delta Chat se ha cerrado; reiniciando")
                     self.desconectar()
                     continue
                 self.vuelta()
@@ -334,17 +340,17 @@ class Avisador(threading.Thread):
             DeltaChat(rpc).add_account().import_backup(fichero, frase)
         except Exception as e:
             log.error("Identidad no recuperada: %s", e)
-            raise ValueError("No se pudo recuperar la identidad: revisa la frase de protección") from None
+            raise ValueError(tr("No se pudo recuperar la identidad: revisa la frase de protección")) from None
         finally:
             rpc.close()
 
     def copia(self, frase, carpeta=None):
         carpeta = carpeta or self.copias
         if len(frase or "") < 12:
-            raise ValueError("Usa una frase de al menos 12 caracteres")
+            raise ValueError(tr("Usa una frase de al menos 12 caracteres"))
         with self.cerrojo:
             if self.cuenta is None or not self.cuenta.is_configured():
-                raise ValueError("Todavía no hay cuenta que copiar")
+                raise ValueError(tr("Todavía no hay cuenta que copiar"))
             antes = set(carpeta.glob("*.tar"))
             self.cuenta.export_backup(carpeta, frase)
             nueva = max(set(carpeta.glob("*.tar")) - antes, key=lambda p: p.stat().st_mtime_ns)
@@ -353,7 +359,7 @@ class Avisador(threading.Thread):
 
     def restaurar(self, fichero, frase):
         if self.cuenta.is_configured():
-            raise ValueError("Esta instalación ya tiene cuenta")
+            raise ValueError(tr("Esta instalación ya tiene cuenta"))
         self.cuenta.import_backup(Path(fichero).expanduser().resolve(), frase)
         self._leer_destino()
         if self.destino:            # lo que ya estaba en la copia no se vuelve a emitir

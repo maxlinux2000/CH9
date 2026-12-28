@@ -2,12 +2,12 @@
 import logging
 import threading
 import time
-from pathlib import Path
 
 import numpy as np
 
 from .audio import SONIDO, buscar_dispositivo, cambiar_frecuencia, guardar_wav, leer_wav
 from .modelos import VOCES
+from .textos import tr
 
 log = logging.getLogger("ch9.emision")
 COLA_VOX_S = 1.2        # lo que tarda la radio en volver a recepción
@@ -41,7 +41,7 @@ def preparar(muestras, frecuencia):
     x = np.asarray(muestras, np.float32) / 32768
     x = quitar_silencios(x - x.mean() if len(x) else x, frecuencia)
     if not len(x):
-        raise ValueError("el audio está en silencio")
+        raise ValueError(tr("el audio está en silencio"))
     fuerte = np.percentile(np.abs(x), 95)
     return np.tanh(x / max(fuerte, 1e-4)) * 0.9
 
@@ -116,7 +116,7 @@ class Emisor(threading.Thread):
     def probar(self, tipo):
         """Para el asistente: solo el pitido, o el pitido y una cuenta."""
         if not self.turno.acquire(blocking=False):
-            raise ValueError("Ya se está emitiendo")
+            raise ValueError(tr("Ya se está emitiendo"))
         try:
             self.cancelar.clear()
             self.error = ""
@@ -127,7 +127,7 @@ class Emisor(threading.Thread):
                 datos, frecuencia = self.locutor.decir(VOCES[idioma][3], idioma)
                 self._sonar(preparar(datos, frecuencia), frecuencia)
         except Exception as e:
-            self.error = f"No se pudo emitir: {e}"
+            self.error = tr("No se pudo emitir: {error}", error=e)
             log.error(self.error)
         finally:
             self.turno.release()
@@ -153,7 +153,7 @@ class Emisor(threading.Thread):
             self.cancelar.clear()
             if self._caducada(fila):
                 return self._cerrar(fila, "caducado",
-                                    "⌛ No la he emitido: ha llegado demasiado tarde. Vuelve a enviarla si sigue haciendo falta.")
+                                    tr("⌛ No la he emitido: ha llegado demasiado tarde. Vuelve a enviarla si sigue haciendo falta."))
             if fila["audio"]:
                 datos, frecuencia = leer_wav(self.almacen.ruta(fila))
             else:
@@ -170,13 +170,13 @@ class Emisor(threading.Thread):
                 if not self.almacen.uno(id_):
                     return None                 # borrada justo antes de salir
                 if not self._sonar(trozo, frecuencia):
-                    return self._cerrar(fila, "parado", "⏹️ La emisión se ha detenido a mitad.")
+                    return self._cerrar(fila, "parado", tr("⏹️ La emisión se ha detenido a mitad."))
             self.almacen.cambiar(id_, tx_fecha=time.time())
-            self._cerrar(fila, "emitido", f"📻 Emitido por radio a las {time.strftime('%H:%M:%S')}.")
+            self._cerrar(fila, "emitido", tr("📻 Emitido por radio a las {hora}.", hora=time.strftime("%H:%M:%S")))
         except Exception as e:
             log.exception("Fallo al emitir %s", id_)
             self.almacen.cambiar(id_, error=str(e))
-            self._cerrar(fila, "error", f"❌ No se ha podido emitir: {e}")
+            self._cerrar(fila, "error", tr("❌ No se ha podido emitir: {error}", error=e))
 
     def _esperar_canal(self, fila, libre_s):
         """Espera a que nadie hable. False si caduca, se cancela o se cierra CH9."""
@@ -184,10 +184,10 @@ class Emisor(threading.Thread):
             if self.parar.is_set():
                 return False                    # sigue pendiente para el próximo arranque
             if self.cancelar.is_set() or not self.almacen.uno(fila["id"]):     # o borrada
-                self._cerrar(fila, "parado", "⏹️ La emisión se ha cancelado.")
+                self._cerrar(fila, "parado", tr("⏹️ La emisión se ha cancelado."))
                 return False
             if self._caducada(fila):
-                self._cerrar(fila, "caducado", "⌛ No la he emitido: el canal ha estado ocupado todo el tiempo.")
+                self._cerrar(fila, "caducado", tr("⌛ No la he emitido: el canal ha estado ocupado todo el tiempo."))
                 return False
             time.sleep(0.05)
         return True

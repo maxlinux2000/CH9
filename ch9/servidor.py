@@ -12,7 +12,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import __version__, audio, paquete
-from .modelos import CATALOGO, RECONOCEDORES, VOCES, reconocedor
+from .modelos import CATALOGO, RECONOCEDORES, VOCES, reconocedor, titulo
+from .textos import IDIOMAS, PALABRAS, cargar, tr
 
 log = logging.getLogger("ch9.web")
 WEB = Path(__file__).parent / "web"
@@ -21,6 +22,7 @@ FICHEROS = {"/": ("index.html", "text/html; charset=utf-8"), "/estilo.css": ("es
             "/fondo-oscuro.webp": ("fondo-oscuro.webp", "image/webp"),
             "/icono.png": ("icono.png", "image/png")}
 CSP = "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+BANDERA = re.compile(r"/banderas/([a-z]{2})\.svg")
 IMAGENES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png", b"RIFF": "image/webp"}
 LOCALES = {"127.0.0.1", "::1", "::ffff:127.0.0.1"}
 
@@ -69,7 +71,7 @@ class Peticion(BaseHTTPRequestHandler):
         """Tras un reinicio, las conexiones viejas del navegador no deben seguir aquí."""
         if self.server.app.fin.is_set():
             self.close_connection = True
-            self._responder({"error": "CH9 se está cerrando"}, estado=503, Connection="close")
+            self._responder({"error": tr("CH9 se está cerrando")}, estado=503, Connection="close")
             return True
         return False
 
@@ -91,7 +93,7 @@ class Peticion(BaseHTTPRequestHandler):
         maximo = 15_000_000 if camino == "/api/fondo" else int(shutil.disk_usage(carpeta).free * 0.8)
         if not 0 < largo <= maximo:
             self.close_connection = True
-            raise ValueError("El fichero está vacío o es demasiado grande")
+            raise ValueError(tr("El fichero está vacío o es demasiado grande"))
         parte = carpeta / f"subida_{threading.get_ident()}"
         try:
             quedan = largo
@@ -100,13 +102,13 @@ class Peticion(BaseHTTPRequestHandler):
                     trozo = self.rfile.read(min(quedan, 1 << 18))
                     if not trozo:
                         self.close_connection = True
-                        raise ValueError("La subida se ha cortado")
+                        raise ValueError(tr("La subida se ha cortado"))
                     f.write(trozo)
                     quedan -= len(trozo)
             if camino == "/api/fondo":
                 with open(parte, "rb") as f:
                     if not _tipo_imagen(f.read(12)):
-                        raise ValueError("Tiene que ser una imagen JPEG, PNG o WebP")
+                        raise ValueError(tr("Tiene que ser una imagen JPEG, PNG o WebP"))
                 parte.replace(app.config.carpeta / paquete.FONDO)
                 app.config.cambiar({"fondo": "imagen"})
                 return {"ok": True}
@@ -120,7 +122,7 @@ class Peticion(BaseHTTPRequestHandler):
         if self._cerrando():
             return None
         if not self._permitido():
-            return self._responder("Falta la clave de acceso".encode(), "text/plain; charset=utf-8", 403)
+            return self._responder(tr("Falta la clave de acceso").encode(), "text/plain; charset=utf-8", 403)
         app, url = self.server.app, urlsplit(self.path)
         args = parse_qs(url.query)
         if url.path in FICHEROS:
@@ -129,6 +131,15 @@ class Peticion(BaseHTTPRequestHandler):
             if "clave" in args:
                 extra["Set_Cookie"] = f"ch9={app.config['clave']}; HttpOnly; SameSite=Strict; Max-Age=31536000; Path=/"
             return self._responder((WEB / nombre).read_bytes(), tipo, **extra)
+        if m := BANDERA.fullmatch(url.path):
+            if m[1] in IDIOMAS:
+                return self._responder((WEB / "banderas" / f"{m[1]}.svg").read_bytes(), "image/svg+xml",
+                                       Cache_Control="max-age=86400")
+        if url.path == "/textos.js":
+            lengua = app.config["lengua"]
+            cuerpo = "".join(f"const {k}={json.dumps(v, ensure_ascii=False)};" for k, v in (
+                ("LENGUA", lengua), ("IDIOMAS", IDIOMAS), ("TEXTOS", cargar(lengua))))
+            return self._responder(cuerpo.encode(), "text/javascript; charset=utf-8")
         if url.path == "/api/estado":
             return self._responder(app.estado())
         if url.path == "/api/conversaciones":
@@ -136,7 +147,7 @@ class Peticion(BaseHTTPRequestHandler):
         if m := re.fullmatch(r"/api/conversaciones/(\d+)", url.path):
             conv = app.almacen.conversacion(int(m[1]))
             if not conv:
-                return self._responder({"error": "Esa conversación no existe"}, estado=404)
+                return self._responder({"error": tr("Esa conversación no existe")}, estado=404)
             return self._responder({**conv, "lista": app.almacen.mensajes(conv["id"])})
         if m := re.fullmatch(r"/api/exportar/(.+)", url.path):
             ruta = app.config.carpeta / "exportado" / m[1]
@@ -147,7 +158,7 @@ class Peticion(BaseHTTPRequestHandler):
             return self._responder(datos, _tipo_imagen(datos) or "application/octet-stream")
         if url.path == "/api/registro":
             hoy = app.almacen.registro / time.strftime("%Y-%m-%d.txt")
-            texto = hoy.read_bytes() if hoy.exists() else "Hoy todavía no hay mensajes.\n".encode()
+            texto = hoy.read_bytes() if hoy.exists() else (tr("Hoy todavía no hay mensajes.") + "\n").encode()
             return self._responder(texto, "text/plain; charset=utf-8")
         if url.path == "/api/dispositivos":
             try:
@@ -159,13 +170,13 @@ class Peticion(BaseHTTPRequestHandler):
                                    Content_Security_Policy="default-src 'none'; style-src 'unsafe-inline'; img-src data:")
         if m := re.fullmatch(r"/api/audio/(\d+)", url.path):
             return self._audio(int(m[1]))
-        self._responder({"error": "No existe"}, estado=404)
+        self._responder({"error": tr("No existe")}, estado=404)
 
     def _audio(self, id_):
         fila = self.server.app.almacen.uno(id_)
         ruta = self.server.app.almacen.ruta(fila) if fila and fila["audio"] else None
         if not ruta or not ruta.exists():
-            return self._responder({"error": "La grabación ya no está"}, estado=404)
+            return self._responder({"error": tr("La grabación ya no está")}, estado=404)
         datos, extra, estado = ruta.read_bytes(), {"Accept_Ranges": "bytes"}, 200
         # Safari no reproduce audio si el servidor no admite rangos.
         rango = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
@@ -183,7 +194,7 @@ class Peticion(BaseHTTPRequestHandler):
         if camino in ("/api/fondo", "/api/importar/subir"):
             if not self._permitido() or self.headers.get("X-CH9") != "1":
                 self.close_connection = True
-                return self._responder({"error": "No permitido"}, estado=403)
+                return self._responder({"error": tr("No permitido")}, estado=403)
             try:
                 return self._responder(self._subida(camino, largo))
             except ValueError as e:
@@ -191,19 +202,19 @@ class Peticion(BaseHTTPRequestHandler):
             except OSError as e:
                 self.close_connection = True
                 log.error("Subida fallida: %s", e)
-                return self._responder({"error": f"No se pudo guardar: {e}"}, estado=500)
+                return self._responder({"error": tr("No se pudo guardar: {error}", error=e)}, estado=500)
         if largo > 100_000:
             self.close_connection = True
-            return self._responder({"error": "Demasiado grande"}, estado=413)
+            return self._responder({"error": tr("Demasiado grande")}, estado=413)
         crudo = self.rfile.read(largo)
         # La cabecera propia impide que otra página abierta en el navegador dé órdenes.
         if not self._permitido() or self.headers.get("X-CH9") != "1":
-            return self._responder({"error": "No permitido"}, estado=403)
+            return self._responder({"error": tr("No permitido")}, estado=403)
         try:
             datos = json.loads(crudo or b"{}")
             accion = ACCIONES.get(urlsplit(self.path).path)
             if accion is None or not isinstance(datos, dict):
-                return self._responder({"error": "No existe"}, estado=404)
+                return self._responder({"error": tr("No existe")}, estado=404)
             self._responder(accion(self.server.app, datos) or {"ok": True})
         except (ValueError, TypeError) as e:
             self._responder({"error": str(e)}, estado=400)
@@ -225,14 +236,22 @@ def _fondo(funcion, *args):
 
 def _config(app, datos):
     antes = app.config["dispositivo"], app.modelos.necesarios(app.config)
+    completo = not app.modelos.faltan(app.config)
     if datos.get("modelo", "") not in ("", *RECONOCEDORES):
-        raise ValueError("Modelo desconocido")
+        raise ValueError(tr("Modelo desconocido"))
     if datos.get("idioma", "es") not in VOCES:
-        raise ValueError("Idioma desconocido")
+        raise ValueError(tr("Idioma desconocido"))
+    vieja, nueva = app.config["lengua"] or "es", datos.get("lengua")
+    if nueva in IDIOMAS and nueva != vieja:
+        # Lo que nadie ha tocado acompaña al idioma; lo elegido a mano se respeta.
+        if app.config["idioma"] == vieja:
+            datos.setdefault("idioma", nueva)
+        if app.config["palabras"] == PALABRAS[vieja]:
+            datos.setdefault("palabras", PALABRAS[nueva])
     app.config.cambiar(datos)
     if app.config["dispositivo"] != antes[0]:
         app.escucha.reabrir.set()
-    if app.modelos.necesarios(app.config) != antes[1]:
+    if completo and app.modelos.necesarios(app.config) != antes[1]:
         _descargar(app, datos)
 
 
@@ -243,10 +262,10 @@ def _descargar(app, _):
 def _responder(app, datos):
     texto = str(datos.get("texto") or "").strip()
     if not texto or len(texto) > 1000:
-        raise ValueError("Escribe entre 1 y 1000 caracteres")
+        raise ValueError(tr("Escribe entre 1 y 1000 caracteres"))
     conv = app.almacen.conversacion(int(datos.get("conv") or 0))
     if not conv:
-        raise ValueError("Elige primero una conversación")
+        raise ValueError(tr("Elige primero una conversación"))
     app.almacen.respuesta(conv["id"], app.config["estacion"], texto=texto)
 
 
@@ -254,20 +273,20 @@ def _emitir(app, datos):
     """Visto bueno a una respuesta en espera, caducada o fallida."""
     fila = app.almacen.uno(int(datos.get("id") or 0))
     if not fila or fila["tx"] not in ("manual", "caducado", "parado", "error", "emitido"):
-        raise ValueError("Esa respuesta no se puede emitir")
+        raise ValueError(tr("Esa respuesta no se puede emitir"))
     app.almacen.cambiar(fila["id"], tx="pendiente", tx_forzar=1, error="")
 
 
 def _probar_emision(app, datos):
     if app.emisor.emitiendo:
-        raise ValueError("Ya se está emitiendo")
+        raise ValueError(tr("Ya se está emitiendo"))
     _fondo(app.emisor.probar, "tono" if datos.get("tipo") == "tono" else "cuenta")
 
 
 def _ids(datos, campo):
     ids = datos.get(campo) or []
     if not isinstance(ids, list) or not all(type(i) is int for i in ids):
-        raise ValueError("Selección no válida")
+        raise ValueError(tr("Selección no válida"))
     return ids
 
 
@@ -277,7 +296,7 @@ def _borrar(app, datos):
 
 def _reenviar(app, datos):
     if not app.avisador.destino:
-        raise ValueError("Primero vincula un contacto de Delta Chat en el panel de control")
+        raise ValueError(tr("Primero vincula un contacto de Delta Chat en el panel de control"))
     return {"mensajes": app.almacen.reenviar(_ids(datos, "ids"), _ids(datos, "convs")),
             "destino": app.avisador.destino}
 
@@ -290,7 +309,7 @@ def _exportar(app, datos):
 def _importar(app, datos):
     subido = app.config.carpeta / "temporales" / "importar.zip"
     if not subido.exists():
-        raise ValueError("Elige primero el .zip")
+        raise ValueError(tr("Elige primero el .zip"))
     with app.paquete:
         identidad = paquete.preparar(subido, app.config, app.avisador, datos.get("frase") or "")
     subido.unlink()
@@ -335,8 +354,9 @@ class App:
 
     def resumen(self):
         n = self.almacen.cuentas()["sin_transcribir"]
-        return ("✅ A la escucha." if self.escucha.activa else f"⚠️ Sin sonido: {self.escucha.error}") + \
-            (f" {n} mensajes sin transcribir." if n else "")
+        return (tr("✅ A la escucha.") if self.escucha.activa
+                else tr("⚠️ Sin sonido: {error}", error=self.escucha.error)) + \
+            (" " + tr("Mensajes sin transcribir: {n}.", n=n) if n else "")
 
     def estado(self):
         ajustes = self.config.todo()
@@ -348,13 +368,13 @@ class App:
             "escucha": {"activa": e.activa, "grabando": e.grabando, "nivel": round(e.nivel, 1),
                         "pico": e.pico_db(), "error": e.error},
             "emision": {"activa": self.emisor.emitiendo, "error": self.emisor.error},
-            "modelos": {"faltan": [CATALOGO[c]["titulo"] for c in m.faltan(self.config)],
+            "modelos": {"faltan": [titulo(c) for c in m.faltan(self.config)],
                         "megas": sum(CATALOGO[c]["megas"] for c in m.faltan(self.config)),
-                        "bajando": CATALOGO[m.bajando]["titulo"] if m.bajando else "",
+                        "bajando": titulo(m.bajando) if m.bajando else "",
                         "progreso": m.progreso, "error": m.error,
                         "listo_oir": m.instalado(reconocedor(self.config)),
                         "listo_hablar": m.instalado(f"voz-{self.config['idioma']}"),
-                        "opciones": {k: x["titulo"] for k, x in RECONOCEDORES.items()},
+                        "opciones": {k: titulo(k) for k in RECONOCEDORES},
                         "idiomas": {k: x[0] for k, x in VOCES.items()}},
             "avisos": {"destino": a.destino, "vinculando": a.vinculando,
                        "qr": bool(a.qr_svg), "error": a.error, "listo": a.cuenta is not None},

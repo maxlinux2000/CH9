@@ -1,0 +1,97 @@
+# Al subir un tag vX.Y.Z: crea los paquetes, los abre en cada sistema y publica la versión.
+# A mano (Actions > Publicar > Run workflow): lo mismo, pero sin publicar.
+name: Publicar
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  crear:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13"}
+      - name: El tag coincide con la versión del programa
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' ch9/__init__.py)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::El tag es $GITHUB_REF_NAME y ch9/__init__.py dice $version"; exit 1; }
+      - name: Pruebas
+        run: |
+          sudo apt-get update && sudo apt-get install -y libportaudio2 cmake zlib1g-dev libssl-dev libbz2-dev
+          pip install -e ".[pruebas]"
+          pytest -q
+      - uses: actions/cache@v6
+        id: herramientas
+        with: {path: ~/herramientas, key: rcodesign-0.29.0-dmg-fa1f156}
+      - name: Herramientas para macOS
+        if: steps.herramientas.outputs.cache-hit != 'true'
+        run: |
+          cargo install apple-codesign --version 0.29.0 --locked --root ~/herramientas
+          git clone https://github.com/mozilla/libdmg-hfsplus "$RUNNER_TEMP/dmg"
+          cd "$RUNNER_TEMP/dmg" && git checkout fa1f1561cad074f5bd75811d3914a4d6191679e1
+          cmake -B b . && make -C b
+          cp b/dmg/dmg ~/herramientas/bin/
+      - name: Paquetes
+        run: |
+          export PATH="$HOME/herramientas/bin:$PATH"
+          pip install ziglang==0.17.1 pycdlib==1.23.0 pillow
+          for s in windows macos-arm64 macos-x86_64; do python empaquetar/empaquetar.py $s dist; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paquetes
+          path: |
+            dist/*.zip
+            dist/*.dmg
+          if-no-files-found: error
+
+  probar:
+    needs: crear
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {sistema: windows-latest, fichero: Windows-portable.zip}
+          - {sistema: macos-latest, fichero: macOS-Apple-Silicon.dmg}
+          - {sistema: macos-15-intel, fichero: macOS-Intel.dmg}
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 15
+    defaults:
+      run: {shell: bash}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: paquetes, path: paquetes}
+      - name: Windows
+        if: runner.os == 'Windows'
+        run: |
+          7z x paquetes/CH9-*-${{ matrix.fichero }} -oabierto
+          empaquetar/prueba.sh abierto/CH9/CH9.exe
+      - name: macOS
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/ch9" paquetes/CH9-*-${{ matrix.fichero }}
+          cp -R "$RUNNER_TEMP/ch9/CH9.app" .
+          codesign --verify --deep --strict --verbose=2 CH9.app
+          empaquetar/prueba.sh ./CH9.app/Contents/MacOS/CH9
+
+  publicar:
+    needs: probar
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: paquetes, path: paquetes}
+      - name: Publicar la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd paquetes && sha256sum * > SHA256.txt
+          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --title "CH9 $GITHUB_REF_NAME" --generate-notes --verify-tag
