@@ -55,9 +55,8 @@ chaquopy {
     defaultConfig {
         version = "3.13"
         pip {
-            options("--no-deps")            // el cliente de Delta Chat no necesita más; su núcleo va en jniLibs
-            install("numpy==1.26.2")
-            install("deltachat-rpc-client==2.73.0")
+            install("numpy==1.26.2")        // trae detrás OpenBLAS y otras bibliotecas: no usar --no-deps
+            install("deltachat-rpc-client==2.73.0")     // su núcleo va en jniLibs
             install("certifi")
         }
         extractPackages("ch9", "certifi")   // la web, los textos y los certificados se leen como ficheros
