@@ -72,8 +72,17 @@ def memoria_gb() -> float:
     return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
 
 
+DE_32_BITS = sys.maxsize < 2**32        # Parakeet no cabe en un proceso de 32 bits
+
+
+def reconocedores():
+    return ["zipformer"] if DE_32_BITS else list(RECONOCEDORES)
+
+
 def reconocedor(config) -> str:
     """El elegido, o el que cabe en la memoria del equipo."""
+    if DE_32_BITS:
+        return "zipformer"
     if config["modelo"] in RECONOCEDORES:
         return config["modelo"]
     # Zipformer solo entiende español (y algo de catalán).

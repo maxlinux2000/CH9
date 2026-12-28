@@ -64,3 +64,10 @@ def test_ajustes_y_clave(movil, tmp_path):
     p.server = type("S", (), {"app": type("A", (), {"config": c})})
     assert not p._permitido()                               # otra app del móvil, sin la clave
     p.path = "/?clave=" + c["clave"]; assert p._permitido()
+
+
+def test_movil_de_32_bits(movil, tmp_path, monkeypatch):
+    from ch9 import modelos
+    monkeypatch.setattr(modelos, "DE_32_BITS", True)
+    c = Config(tmp_path / "q"); c.cambiar({"idioma": "de", "modelo": "parakeet"})
+    assert modelos.Modelos(tmp_path / "q").faltan(c) == ["zipformer"] and modelos.reconocedores() == ["zipformer"]

@@ -5,8 +5,10 @@ plugins {
 
 // La versión es la del propio CH9: 0.5.0 -> 500. No llamarla «version»: taparía la de chaquopy, más abajo
 def numero = (file('../../ch9/__init__.py').getText('UTF-8') =~ /__version__ = "(\d+)\.(\d+)\.(\d+)"/)[0]
-// arm64-v8a para los teléfonos; x86_64 solo para probar en el emulador
+// arm64-v8a para casi todos los teléfonos; armeabi-v7a para los que llevan un Android de 32 bits, como el Samsung A10;
+// x86_64 solo para probar en el emulador
 def abi = findProperty('abi') ?: 'arm64-v8a'
+def pythonApp = abi == 'armeabi-v7a' ? '3.11' : '3.13'       // el 3.11 es el último con 32 bits
 
 android {
     namespace 'org.ch9.monitor'
@@ -53,7 +55,7 @@ android {
 
 chaquopy {
     defaultConfig {
-        version = "3.13"
+        version = pythonApp
         pip {
             install("numpy==1.26.2")        // trae detrás OpenBLAS y otras bibliotecas: no usar --no-deps
             install("deltachat-rpc-client==2.73.0")     // su núcleo va en jniLibs

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Reúne en android/construye lo que no está en el repositorio: el motor de CH9, sherpa-onnx y el núcleo de Delta Chat.
-# Uso: prepara.sh [arm64-v8a | x86_64]
+# Uso: prepara.sh [arm64-v8a | armeabi-v7a | x86_64]
 set -e
 cd "$(dirname "$0")/.."
 abi="${1:-arm64-v8a}"; d=construye
@@ -13,7 +13,7 @@ cp -r ../ch9 $d/python/; cp ../LICENSE $d/python/ch9/; rm -f $d/python/ch9/mac.p
 baja https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar \
      1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc $d/sherpa-onnx.aar
 # Para x86_64 (solo el emulador) no hay versión de Android: vale la de Linux, que no depende de ninguna biblioteca.
-case $abi in arm64-v8a) p=android_21_arm64_v8a;; x86_64) p=musllinux_1_1_x86_64;; *) echo "abi desconocida: $abi"; exit 1;; esac
+case $abi in arm64-v8a) p=android_21_arm64_v8a;; armeabi-v7a) p=android_21_armeabi_v7a;; x86_64) p=musllinux_1_1_x86_64;; *) echo "abi desconocida: $abi"; exit 1;; esac
 rm -rf $d/dc; python3 -m pip download -q --no-deps --only-binary=:all: --platform $p --python-version 3.13 -d $d/dc deltachat-rpc-server==2.73.0
 python3 - "$d" "$abi" <<'P'
 import glob, sys, zipfile

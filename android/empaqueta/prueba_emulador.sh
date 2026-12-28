@@ -1,9 +1,9 @@
 #!/bin/bash
-# Instala el APK de x86_64 en un emulador y comprueba que CH9 arranca, escucha en segundo plano y transcribe.
+# Instala en un emulador el APK cuyo nombre contenga $1 (x86_64 si no se dice) y comprueba que CH9 arranca, escucha en segundo plano y transcribe.
 set -e
 app=org.ch9.monitor
 cd "$(dirname "$0")/.."
-adb install -r "$(ls salida/*x86_64.apk | head -1)"
+adb install -r "$(ls salida/*"${1:-x86_64}"*.apk | head -1)"
 adb shell pm grant $app android.permission.RECORD_AUDIO
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
 adb logcat -c

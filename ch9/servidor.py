@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import __version__, audio, paquete, sistema
-from .modelos import CATALOGO, RECONOCEDORES, VOCES, reconocedor, titulo
+from .modelos import CATALOGO, RECONOCEDORES, VOCES, reconocedor, reconocedores, titulo
 from .ptt import puertos
 from .textos import IDIOMAS, PALABRAS, cargar, tr
 
@@ -393,7 +393,7 @@ class App:
                         "progreso": m.progreso, "error": m.error,
                         "listo_oir": m.instalado(reconocedor(self.config)),
                         "listo_hablar": m.instalado(f"voz-{self.config['idioma']}"),
-                        "opciones": {k: titulo(k) for k in RECONOCEDORES},
+                        "opciones": {k: titulo(k) for k in reconocedores()},
                         "idiomas": {k: x[0] for k, x in VOCES.items()}},
             "avisos": {"destino": a.destino, "vinculando": a.vinculando,
                        "qr": bool(a.qr_svg), "error": a.error, "listo": a.cuenta is not None},
