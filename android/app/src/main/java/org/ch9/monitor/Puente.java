@@ -23,8 +23,9 @@ import org.json.JSONObject;
 public final class Puente {
     static final String LOG = "CH9";
     private static final int FS = 48000, TROZO = FS * 30 / 1000;        // 30 ms, los bloques que espera audio.py
-    // de cable, por orden de preferencia; si no hay ninguno, el altavoz y el micrófono del teléfono
-    private static final int[] CABLES = {AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES};
+    // de cable, por orden de preferencia. Las de línea: hay móviles que toman por tal un cable que no parece unos cascos
+    private static final int[] CABLES = {AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_LINE_ANALOG, AudioDeviceInfo.TYPE_AUX_LINE};
 
     private final AudioManager gestor;
     private final Voces voces;
@@ -95,7 +96,10 @@ public final class Puente {
             try {
                 int tope = gestor.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
                 gestor.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(1, Math.round(tope * volumen / 100f)), 0);
-                toca(pcm, fs, elige(AudioManager.GET_DEVICES_OUTPUTS, guardado), false);
+                AudioDeviceInfo d = elige(AudioManager.GET_DEVICES_OUTPUTS, guardado);
+                // Sin cable no se emite: sonaría por el altavoz y parecería que la radio no funciona.
+                if (d == null) fallo = "sin_cable";
+                else if (!toca(pcm, fs, d)) fallo = "otra_salida";
             } catch (RuntimeException e) {
                 Log.e(LOG, "fallo al transmitir", e);
                 fallo = String.valueOf(e.getMessage());
@@ -110,21 +114,23 @@ public final class Puente {
     public void calla() { corta = true; }
     public String fallo() { return fallo; }
 
-    /** Reproduce hasta el final o hasta calla(). Con «aqui», se para si Android lo saca por otro sitio. */
-    private boolean toca(byte[] pcm, int fs, AudioDeviceInfo d, boolean aqui) {
+    /** Reproduce hasta el final o hasta calla(). false, y sin sonar, si Android no lo saca por el dispositivo pedido. */
+    private boolean toca(byte[] pcm, int fs, AudioDeviceInfo d) {
         int minimo = AudioTrack.getMinBufferSize(fs, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
         AudioTrack p = new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(fs).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                 .setBufferSizeInBytes(Math.max(minimo, fs / 2)).setTransferMode(AudioTrack.MODE_STREAM).build();
         try {
-            if (d != null) p.setPreferredDevice(d);
+            p.setPreferredDevice(d);
             p.play();
-            if (aqui) {                             // silencio primero: así se sabe por dónde sale antes de que suene nada
-                byte[] nada = new byte[fs / 10 * 2];
-                for (int i = 0; i < 4; i++) p.write(nada, 0, nada.length);
-                AudioDeviceInfo sale = p.getRoutedDevice();
-                if (sale == null || sale.getType() != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) return false;
+            // silencio primero: así se sabe por dónde sale antes de que suene nada
+            byte[] nada = new byte[fs / 10 * 2];
+            for (int i = 0; i < 4; i++) p.write(nada, 0, nada.length);
+            AudioDeviceInfo sale = p.getRoutedDevice();
+            if (sale == null || sale.getType() != d.getType()) {
+                Log.e(LOG, "se pidió la salida " + nombre(d) + " y Android usa " + (sale == null ? "ninguna" : nombre(sale)));
+                return false;
             }
             int paso = fs / 25 * 2;                 // 40 ms
             for (int i = 0; i < pcm.length && !corta; i += paso) {
@@ -135,7 +141,7 @@ public final class Puente {
             // silencio para que la última sílaba salga de la tarjeta antes de parar
             byte[] cola = new byte[fs / 5 * 2];
             p.write(cola, 0, cola.length);
-            long fin = SystemClock.elapsedRealtime() + 1500, total = pcm.length / 2 + (aqui ? fs / 10 * 4 : 0);
+            long fin = SystemClock.elapsedRealtime() + 1500, total = pcm.length / 2 + fs / 10 * 4;
             while (!corta && (p.getPlaybackHeadPosition() & 0xffffffffL) < total && SystemClock.elapsedRealtime() < fin) SystemClock.sleep(10);
             p.stop();
             return true;
@@ -158,7 +164,7 @@ public final class Puente {
         final boolean[] bien = {true};
         corta = false;
         Thread h = new Thread(() -> {
-            try { bien[0] = toca(pcm, fs, destino, true); } catch (RuntimeException e) { Log.e(LOG, "altavoz", e); bien[0] = false; }
+            try { bien[0] = toca(pcm, fs, destino); } catch (RuntimeException e) { Log.e(LOG, "altavoz", e); bien[0] = false; }
         }, "altavoz");
         h.start();
         try { h.join(700); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }     // lo justo para saber por dónde sale
@@ -188,7 +194,8 @@ public final class Puente {
         String t;
         switch (d.getType()) {
             case AudioDeviceInfo.TYPE_BUILTIN_MIC: case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER: t = "móvil"; break;
-            case AudioDeviceInfo.TYPE_WIRED_HEADSET: case AudioDeviceInfo.TYPE_WIRED_HEADPHONES: t = "cable"; break;
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET: case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+            case AudioDeviceInfo.TYPE_LINE_ANALOG: case AudioDeviceInfo.TYPE_AUX_LINE: t = "cable"; break;
             case AudioDeviceInfo.TYPE_USB_DEVICE: case AudioDeviceInfo.TYPE_USB_HEADSET: t = "USB"; break;
             default: return "";
         }
@@ -201,6 +208,22 @@ public final class Puente {
         for (AudioDeviceInfo d : v) if (!clave(d).isEmpty() && clave(d).equals(guardado)) return d;
         for (int tipo : CABLES) for (AudioDeviceInfo d : v) if (d.getType() == tipo) return d;
         return null;
+    }
+
+    private static String nombre(AudioDeviceInfo d) { return d.getProductName() + " (" + d.getType() + ")"; }
+
+    private boolean cable(int sentido) {
+        for (AudioDeviceInfo d : gestor.getDevices(sentido)) for (int tipo : CABLES) if (d.getType() == tipo) return true;
+        return false;
+    }
+
+    /** Qué ve Android: para el asistente, y para saber qué pasa cuando un cable no se reconoce. */
+    public String cables() {
+        StringBuilder s = new StringBuilder();
+        for (AudioDeviceInfo d : gestor.getDevices(AudioManager.GET_DEVICES_ALL)) s.append(s.length() == 0 ? "" : ", ").append(d.isSource() ? "E" : "S").append(d.getType());
+        try {
+            return new JSONObject().put("entrada", cable(AudioManager.GET_DEVICES_INPUTS)).put("salida", cable(AudioManager.GET_DEVICES_OUTPUTS)).put("detalle", s.toString()).toString();
+        } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
     private JSONArray lista(int sentido) {

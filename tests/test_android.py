@@ -19,7 +19,9 @@ class Puente:
     def suena(self, pcm, fs, s, v): self.pcm = (len(pcm), fs, v); self.vueltas = 3
     def sonando(self): self.vueltas -= 1; return self.vueltas > 0
     def calla(self): self.callado = True
-    def fallo(self): return ""
+    error = ""
+    def fallo(self): return self.error
+    def cables(self): self.dicho.append("cables"); return '{"entrada": true, "salida": false, "detalle": "E3"}'
     def comprime(self, a, b): return False
 
 
@@ -71,3 +73,9 @@ def test_movil_de_32_bits(movil, tmp_path, monkeypatch):
     monkeypatch.setattr(modelos, "DE_32_BITS", True)
     c = Config(tmp_path / "q"); c.cambiar({"idioma": "de", "modelo": "parakeet"})
     assert modelos.Modelos(tmp_path / "q").faltan(c) == ["zipformer"] and modelos.reconocedores() == ["zipformer"]
+
+
+def test_sin_cable_no_suena_por_el_altavoz(movil):
+    movil.puente.error = "sin_cable"
+    with pytest.raises(RuntimeError, match="no detecta el cable"): movil.reproducir(np.zeros(9, np.float32), 24000, "", threading.Event())
+    assert movil.cables() == movil.cables() and movil.cables()["entrada"] and movil.puente.dicho.count("cables") == 1

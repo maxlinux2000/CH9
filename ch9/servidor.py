@@ -387,6 +387,7 @@ class App:
                         "pico": e.pico_db(), "error": e.error},
             "emision": {"activa": self.emisor.emitiendo, "error": self.emisor.error, "peligro": self.emisor.peligro},
             "movil": bool(sistema.movil),
+            "cable": sistema.movil.cables() if sistema.movil else None,
             "modelos": {"faltan": [titulo(c) for c in m.faltan(self.config)],
                         "megas": sum(CATALOGO[c]["megas"] for c in m.faltan(self.config)),
                         "bajando": titulo(m.bajando) if m.bajando else "",

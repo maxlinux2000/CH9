@@ -366,5 +366,12 @@
 "{puerto} lo está usando otro programa": "{puerto} is being used by another program",
 "¡Revisa la radio! No se pudo soltar el PTT: {error}": "Check the radio! The PTT could not be released: {error}",
 "✅ {estacion}: vinculado. Aquí llegarán las alertas del canal {canal}.": "✅ {estacion}: linked. Alerts from channel {canal} will arrive here.",
-"🚨 {estacion}: ALERTA EN CANAL {canal}": "🚨 {estacion}: ALERT ON CHANNEL {canal}"
+"🚨 {estacion}: ALERTA EN CANAL {canal}": "🚨 {estacion}: ALERT ON CHANNEL {canal}",
+"El móvil no detecta el cable: escucha por su propio micrófono": "The phone does not detect the cable: it is listening through its own microphone",
+"Cable detectado.": "Cable detected.",
+"El móvil cree que son unos cascos sin micrófono: transmitirá, pero no oirá la radio.": "The phone thinks these are headphones without a microphone: it will transmit but not hear the radio.",
+"El móvil detecta solo el micrófono del cable: oirá la radio, pero no transmitirá.": "The phone only detects the cable's microphone: it will hear the radio but not transmit.",
+"El móvil no detecta el cable. Mételo hasta el fondo, sin funda, y mira si arriba aparece el icono de cascos.": "The phone does not detect the cable. Push it fully in, with the phone case off, and check whether the headphones icon appears at the top.",
+"el móvil no detecta el cable; no se emite para que no suene por el altavoz": "the phone does not detect the cable; nothing is transmitted, to avoid playing through the speaker",
+"Android no deja sacar el sonido por el cable": "Android does not allow the sound to go out through the cable"
 }

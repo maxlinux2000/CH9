@@ -68,7 +68,7 @@ class Microfono:
 class Movil:
     def __init__(self, puente, deltachat, temporales):
         self.puente, self.deltachat, self.temporales = puente, deltachat, Path(temporales)
-        self.config, self._voces = None, {}
+        self.config, self._voces, self._cables = None, {}, (float("-inf"), {})
 
     def microfono(self, nombre):
         return Microfono(self.puente, nombre)
@@ -84,9 +84,19 @@ class Movil:
                 self.puente.calla()
                 return False
         fallo = str(self.puente.fallo() or "")
+        if fallo == "sin_cable":
+            raise RuntimeError(tr("el móvil no detecta el cable; no se emite para que no suene por el altavoz"))
+        if fallo == "otra_salida":
+            raise RuntimeError(tr("Android no deja sacar el sonido por el cable"))
         if fallo:
             raise RuntimeError(fallo)
         return True
+
+    def cables(self):
+        """Lo que Android detecta conectado. La web lo pregunta a menudo: se recuerda un segundo."""
+        if time.monotonic() - self._cables[0] > 1:
+            self._cables = time.monotonic(), json.loads(str(self.puente.cables()))
+        return self._cables[1]
 
     def altavoz(self, ruta):
         return bool(self.puente.altavoz(str(ruta)))

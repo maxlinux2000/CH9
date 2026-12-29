@@ -366,5 +366,12 @@
 "{puerto} lo está usando otro programa": "{puerto} è in uso da un altro programma",
 "¡Revisa la radio! No se pudo soltar el PTT: {error}": "Controlla la radio! Impossibile rilasciare il PTT: {error}",
 "✅ {estacion}: vinculado. Aquí llegarán las alertas del canal {canal}.": "✅ {estacion}: collegato. Qui arriveranno le allerte del canale {canal}.",
-"🚨 {estacion}: ALERTA EN CANAL {canal}": "🚨 {estacion}: ALLERTA SUL CANALE {canal}"
+"🚨 {estacion}: ALERTA EN CANAL {canal}": "🚨 {estacion}: ALLERTA SUL CANALE {canal}",
+"El móvil no detecta el cable: escucha por su propio micrófono": "Il telefono non rileva il cavo: ascolta con il proprio microfono",
+"Cable detectado.": "Cavo rilevato.",
+"El móvil cree que son unos cascos sin micrófono: transmitirá, pero no oirá la radio.": "Il telefono crede che siano cuffie senza microfono: trasmetterà, ma non sentirà la radio.",
+"El móvil detecta solo el micrófono del cable: oirá la radio, pero no transmitirá.": "Il telefono rileva solo il microfono del cavo: sentirà la radio, ma non trasmetterà.",
+"El móvil no detecta el cable. Mételo hasta el fondo, sin funda, y mira si arriba aparece el icono de cascos.": "Il telefono non rileva il cavo. Inseriscilo fino in fondo, senza custodia, e guarda se in alto compare l'icona delle cuffie.",
+"el móvil no detecta el cable; no se emite para que no suene por el altavoz": "il telefono non rileva il cavo; non si trasmette, per non far uscire il suono dall'altoparlante",
+"Android no deja sacar el sonido por el cable": "Android non permette di far uscire il suono dal cavo"
 }

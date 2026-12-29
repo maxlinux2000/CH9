@@ -43,7 +43,7 @@ function dibujar(){const g=lienzo.getContext('2d'),w=lienzo.width=lienzo.clientW
 async function estado(){try{E=await pedir('/api/estado')}catch{$('#estado').textContent=L('CH9 no responde. ¿Está cerrado?');$('#luz').className='mal';return}
  const s=E.escucha,v=E.avisos,m=E.modelos,tx=E.emision.activa;if(!cargado){cargado=true;if(window.App)console.log('CH9 lista');await rellenar();if(!E.ajustes.asistente_hecho)abrirAsistente()}
  if(arranque&&arranque!=E.arranque)return location.reload();arranque=E.arranque;ponerFondo(E.ajustes.fondo);$('#nombre').textContent=E.ajustes.estacion;document.title='CH9 · '+L('Canal {canal}',{canal:E.ajustes.canal});
- const mal=E.emision.peligro?E.emision.peligro:s.error?L('Sin sonido: {error}',{error:s.error}):!m.listo_oir?L('Graba, pero falta el modelo para transcribir'):v.error||(!v.destino?L('A la escucha, sin contacto al que avisar'):'');
+ document.querySelectorAll('.cable').forEach(verCable);const mal=E.emision.peligro?E.emision.peligro:s.error?L('Sin sonido: {error}',{error:s.error}):E.movil&&!E.ajustes.dispositivo&&!E.cable.entrada?L('El móvil no detecta el cable: escucha por su propio micrófono'):!m.listo_oir?L('Graba, pero falta el modelo para transcribir'):v.error||(!v.destino?L('A la escucha, sin contacto al que avisar'):'');
  $('#estado').textContent=tx?L('Emitiendo…'):s.grabando?L('Recibiendo un mensaje…'):mal||(s.activa?L('Canal libre'):L('Abriendo el sonido…'))+(E.sin_transcribir?' · '+L('{n} sin transcribir',{n:E.sin_transcribir}):'')+(E.avisos_por_enviar?' · '+L('{n} avisos en cola',{n:E.avisos_por_enviar}):'');
  $('#luz').className=tx||s.grabando?'uso':mal?'mal':'';$('#al-aire').hidden=!tx;
  historia.push([pos(s.nivel),tx?'tx':s.grabando]);dibujar();const[c,t]=juicio(s);
@@ -140,13 +140,16 @@ $('#redactar').onsubmit=async e=>{e.preventDefault();if(!T.value.trim())return;t
 /* Asistente de volúmenes */
 let paso=0,buenos=0,ruido=null,vigilar=()=>{};const medidor=()=>{const m=el('div','medidor');m.append(el('div','nivel'),el('i','umbral'));return m};
 const guardar=d=>pedir('/api/config',d).then(estado);
-const campo=(t,c)=>{const l=el('label','',t);l.append(c);return l},consejo=(t,c='')=>el('div','consejo '+c,t),puntos=(...x)=>{const u=el('ul');x.forEach(t=>u.append(el('li','',t)));return u};
+const avisoCable=()=>{const c=el('div','consejo cable');verCable(c);return c},
+verCable=c=>{const x=E.cable,[t,k]=x.entrada&&x.salida?[L('Cable detectado.'),'bien']:x.salida?[L('El móvil cree que son unos cascos sin micrófono: transmitirá, pero no oirá la radio.'),'mal']:x.entrada?[L('El móvil detecta solo el micrófono del cable: oirá la radio, pero no transmitirá.'),'mal']:[L('El móvil no detecta el cable. Mételo hasta el fondo, sin funda, y mira si arriba aparece el icono de cascos.'),'mal'];
+ c.textContent=t+(k=='mal'?' ['+x.detalle+']':'');c.className='consejo cable '+k},
+campo=(t,c)=>{const l=el('label','',t);l.append(c);return l},consejo=(t,c='')=>el('div','consejo '+c,t),puntos=(...x)=>{const u=el('ul');x.forEach(t=>u.append(el('li','',t)));return u};
 const copiaDe=id=>{const s=$('#'+id).cloneNode(true);s.removeAttribute('id');s.removeAttribute('name');s.value=E.ajustes[id];s.onchange=()=>guardar({[id]:s.value}).catch(e=>decir(e.message));return s};
 const deslizador=(k,min,max,step,u)=>{const d=el('div'),r=el('input'),o=el('output','nota',E.ajustes[k]+u);Object.assign(r,{type:'range',min,max,step,value:E.ajustes[k]});r.oninput=()=>o.textContent=r.value+u;r.onchange=()=>guardar({[k]:+r.value}).catch(e=>decir(e.message));d.append(r,o);d.poner=v=>{r.value=v;r.oninput();return guardar({[k]:+r.value})};return d};
 const sonar=(t,tipo)=>pulsar(el('button','suave',t),()=>emitir(tipo));
 const PASOS=[
  {t:L('Conecta la radio'),f(b){const i=el('div','banderas');i.append(...banderas());b.append(i,consejo(L('Durante estas pruebas vas a transmitir. Pon la radio en un canal libre que no sea el {canal} y baja la potencia si puedes.',{canal:E.ajustes.canal}),'mal'),
-  ...(E.movil?[puntos(L('Une el móvil y el walkie con el cable APRS, bien metido por los dos lados.'),L('Activa el VOX del walkie con la sensibilidad más alta. Quita el roger beep, el pitido de las teclas y la doble escucha.'),L('Pon el mismo subtono (CTCSS o DCS) que use tu grupo, o ninguno.')),consejo(L('Activa «No molestar» en el móvil: cada sonido saldría por la radio.'))]
+  ...(E.movil?[puntos(L('Une el móvil y el walkie con el cable APRS, bien metido por los dos lados.'),L('Activa el VOX del walkie con la sensibilidad más alta. Quita el roger beep, el pitido de las teclas y la doble escucha.'),L('Pon el mismo subtono (CTCSS o DCS) que use tu grupo, o ninguno.')),avisoCable(),consejo(L('Activa «No molestar» en el móvil: cada sonido saldría por la radio.'))]
   :[campo(L('Pasar a transmitir (PTT)'),(()=>{const s=copiaDe('ptt');s.onchange=()=>guardar({ptt:s.value,...(s.value!='vox'&&E.ajustes.vox_tono_ms==500?{vox_tono_ms:100}:{})}).then(()=>verPaso(0)).catch(e=>decir(e.message));return s})()),
   ...(porCable()?[puntos(L('Con la emisora apagada, conecta la interfaz: audio de recepción, audio de transmisión, PTT y masa.'),L('Elige aquí las tarjetas y el puerto. Después enciende la emisora, mejor con carga artificial.')),
    ...(E.ajustes.ptt=='serie'?[campo(L('Puerto'),copiaDe('ptt_puerto')),campo(L('Línea'),copiaDe('ptt_linea'))]:[campo(L('Dirección de rigctld'),copiaDe('rigctld'))])]
