@@ -5,7 +5,7 @@ app=org.ch9.monitor
 cd "$(dirname "$0")/.."
 adb install -r "$(ls salida/*"${1:-x86_64}"*.apk | head -1)"
 adb shell pm grant $app android.permission.RECORD_AUDIO
-adb shell pm grant $app android.permission.POST_NOTIFICATIONS || true
+adb shell pm grant $app android.permission.POST_NOTIFICATIONS 2>/dev/null || true      # no existe antes de Android 13
 adb logcat -c
 adb shell am start -W -n $app/.Principal
 for i in $(seq 60); do sleep 3; adb logcat -d | grep -Eq "página: CH9 lista|FATAL EXCEPTION|CH9 se ha parado" && break; done

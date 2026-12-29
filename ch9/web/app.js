@@ -1,4 +1,6 @@
 'use strict';
+/* Los móviles antiguos traen un navegador interno de antes de 2020: esto es de Chrome 86. */
+if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(...v){while(this.firstChild)this.firstChild.remove();this.append(...v)};
 const $=s=>document.querySelector(s),panel=$('#vista-panel'),AS=$('#asistente');
 let arranque=0,E=null,actual=0,cargado=false,firmaL='',firmaM='',qrPuesto=false,filtro='';
 const LOC={en:'en-GB'}[LENGUA]||LENGUA||'es',L=(s,d)=>{s=TEXTOS[s]||s;return d?s.replace(/\{(\w+)\}/g,(m,k)=>k in d?d[k]:m):s};
