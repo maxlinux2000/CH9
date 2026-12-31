@@ -373,5 +373,9 @@
 "El móvil detecta solo el micrófono del cable: oirá la radio, pero no transmitirá.": "Il telefono rileva solo il microfono del cavo: sentirà la radio, ma non trasmetterà.",
 "El móvil no detecta el cable. Mételo hasta el fondo, sin funda, y mira si arriba aparece el icono de cascos.": "Il telefono non rileva il cavo. Inseriscilo fino in fondo, senza custodia, e guarda se in alto compare l'icona delle cuffie.",
 "el móvil no detecta el cable; no se emite para que no suene por el altavoz": "il telefono non rileva il cavo; non si trasmette, per non far uscire il suono dall'altoparlante",
-"Android no deja sacar el sonido por el cable": "Android non permette di far uscire il suono dal cavo"
+"Android no deja sacar el sonido por el cable": "Android non permette di far uscire il suono dal cavo",
+"Ahora oye por: {nombre}": "Ora ascolta da: {nombre}",
+"Ahora transmite por: {nombre}": "Ora trasmette da: {nombre}",
+"Automático: el cable o el USB conectado": "Automatico: il cavo o l’USB collegato",
+"El cable ha «pulsado» solo el volumen {n} veces. CH9 no le hace caso.": "Il cavo ha «premuto» da solo il volume {n} volte. CH9 lo ignora."
 }

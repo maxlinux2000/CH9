@@ -95,7 +95,7 @@ class Movil:
     def cables(self):
         """Lo que Android detecta conectado. La web lo pregunta a menudo: se recuerda un segundo."""
         if time.monotonic() - self._cables[0] > 1:
-            self._cables = time.monotonic(), json.loads(str(self.puente.cables()))
+            self._cables = time.monotonic(), json.loads(str(self.puente.cables(self.config["salida"] if self.config else "")))
         return self._cables[1]
 
     def altavoz(self, ruta):

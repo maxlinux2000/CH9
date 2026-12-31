@@ -373,5 +373,9 @@
 "El móvil detecta solo el micrófono del cable: oirá la radio, pero no transmitirá.": "The phone only detects the cable's microphone: it will hear the radio but not transmit.",
 "El móvil no detecta el cable. Mételo hasta el fondo, sin funda, y mira si arriba aparece el icono de cascos.": "The phone does not detect the cable. Push it fully in, with the phone case off, and check whether the headphones icon appears at the top.",
 "el móvil no detecta el cable; no se emite para que no suene por el altavoz": "the phone does not detect the cable; nothing is transmitted, to avoid playing through the speaker",
-"Android no deja sacar el sonido por el cable": "Android does not allow the sound to go out through the cable"
+"Android no deja sacar el sonido por el cable": "Android does not allow the sound to go out through the cable",
+"Ahora oye por: {nombre}": "Now listening through: {nombre}",
+"Ahora transmite por: {nombre}": "Now transmitting through: {nombre}",
+"Automático: el cable o el USB conectado": "Automatic: the connected cable or USB",
+"El cable ha «pulsado» solo el volumen {n} veces. CH9 no le hace caso.": "The cable has “pressed” a volume button by itself {n} times. CH9 ignores it."
 }

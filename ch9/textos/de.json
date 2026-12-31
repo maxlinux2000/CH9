@@ -373,5 +373,9 @@
 "El móvil detecta solo el micrófono del cable: oirá la radio, pero no transmitirá.": "Das Handy erkennt nur das Mikrofon des Kabels: Es hört den Funk, sendet aber nicht.",
 "El móvil no detecta el cable. Mételo hasta el fondo, sin funda, y mira si arriba aparece el icono de cascos.": "Das Handy erkennt das Kabel nicht. Stecke es ohne Hülle ganz ein und prüfe, ob oben das Kopfhörersymbol erscheint.",
 "el móvil no detecta el cable; no se emite para que no suene por el altavoz": "das Handy erkennt das Kabel nicht; es wird nicht gesendet, damit der Ton nicht aus dem Lautsprecher kommt",
-"Android no deja sacar el sonido por el cable": "Android lässt den Ton nicht über das Kabel ausgeben"
+"Android no deja sacar el sonido por el cable": "Android lässt den Ton nicht über das Kabel ausgeben",
+"Ahora oye por: {nombre}": "Hört gerade über: {nombre}",
+"Ahora transmite por: {nombre}": "Sendet gerade über: {nombre}",
+"Automático: el cable o el USB conectado": "Automatisch: angeschlossenes Kabel oder USB",
+"El cable ha «pulsado» solo el volumen {n} veces. CH9 no le hace caso.": "Das Kabel hat {n}-mal von selbst die Lautstärke „gedrückt“. CH9 ignoriert das."
 }

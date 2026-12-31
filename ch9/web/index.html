@@ -19,7 +19,7 @@
   <nav id="conversaciones" aria-label="Conversaciones"></nav>
  </section>
 
- <form id="vista-panel" hidden>
+ <form id="vista-panel" novalidate hidden>
   <header class="barra"><h2>Panel de control</h2><button type="button" class="texto" id="cerrar-panel">Cerrar</button></header>
   <div class="panel">
    <fieldset><legend>Idioma de CH9</legend>
@@ -45,8 +45,10 @@
    </fieldset>
    <fieldset><legend>Sonido</legend>
     <label for="dispositivo">Audio desde la emisora</label><select id="dispositivo" name="dispositivo"><option value="">Predeterminado del sistema</option></select>
+    <p class="nota" id="oye-por" data-movil hidden></p>
     <div class="medidor"><div class="nivel"></div><i class="umbral"></i></div><p class="nota lectura"></p>
     <label for="salida">Audio hacia la emisora</label><select id="salida" name="salida"><option value="">Predeterminado del sistema</option></select>
+    <p class="nota" id="sale-por" data-movil hidden></p><p class="nota" id="teclas" hidden></p>
     <div data-pc><label for="ptt">Pasar a transmitir (PTT)</label><select id="ptt" name="ptt"><option value="vox">VOX: por el propio audio</option><option value="serie">Puerto serie (USB)</option><option value="rigctld">Hamlib (rigctld)</option></select></div>
     <div data-ptt="serie"><label for="ptt_puerto">Puerto</label><select id="ptt_puerto" name="ptt_puerto"><option value="">Elige el puerto</option></select>
     <label for="ptt_linea">Línea</label><select id="ptt_linea" name="ptt_linea"><option value="rts">RTS</option><option value="dtr">DTR</option><option value="ambas">RTS y DTR a la vez</option></select><p class="nota">EasyDigi y parecidas suelen usar RTS. Si no transmite, prueba DTR.</p></div>
@@ -61,7 +63,7 @@
     <label for="canal">Canal que se vigila</label><input id="canal" name="canal" maxlength="12"><p class="nota">Solo cambia los avisos: la radio la pones tú en su canal.</p>
     <label for="estacion">Nombre de la estación</label><input id="estacion" name="estacion">
     <label for="modelo">Modelo para transcribir</label><select id="modelo" name="modelo"><option value="">Automático según la memoria</option></select>
-    <label for="umbral_db">Umbral de grabación (dB)</label><input id="umbral_db" name="umbral_db" type="number" step="0.5">
+    <label for="umbral_db">Umbral de grabación (dB)</label><input id="umbral_db" name="umbral_db" type="number" step="0.1">
     <label for="silencio_s">Silencio que cierra un mensaje (segundos)</label><input id="silencio_s" name="silencio_s" type="number" step="0.1">
     <label for="conversacion_min">Silencio que separa conversaciones (minutos)</label><input id="conversacion_min" name="conversacion_min" type="number" step="0.5">
     <label for="latido_horas">Mensaje «sigo a la escucha» cada (horas, 0 = nunca)</label><input id="latido_horas" name="latido_horas" type="number">

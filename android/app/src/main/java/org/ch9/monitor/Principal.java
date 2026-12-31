@@ -15,6 +15,8 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.ConsoleMessage;
@@ -118,6 +120,34 @@ public final class Principal extends Activity {
     @Override protected void onResume() { super.onResume(); web.onResume(); empieza(); reloj.post(this::mira); }
     @Override protected void onPause() { super.onPause(); web.onPause(); reloj.removeCallbacksAndMessages(null); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+
+    // ---------------------------------------------------------------- teclas del cable
+    static volatile int fantasmas;                  // pulsaciones que ha «dado» el cable, para enseñarlas en el panel
+
+    /** Unos cascos llevan botones en el mismo hilo del micrófono, y la señal del walkie puede parecer una pulsación.
+     *  Las que vienen del cable o del USB no se atienden; las teclas del propio móvil, sí. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        switch (e.getKeyCode()) {
+            case KeyEvent.KEYCODE_VOLUME_UP: case KeyEvent.KEYCODE_VOLUME_DOWN: case KeyEvent.KEYCODE_VOLUME_MUTE:
+            case KeyEvent.KEYCODE_HEADSETHOOK: case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                InputDevice d = e.getDevice();
+                if (d == null || !delCable(d)) break;
+                if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                    fantasmas++;
+                    Log.w(Puente.LOG, "tecla " + e.getKeyCode() + " del cable, sin atender: " + d.getName());
+                }
+                return true;
+            default:
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    private static boolean delCable(InputDevice d) {
+        if (Build.VERSION.SDK_INT >= 29 && d.isExternal()) return true;
+        String n = String.valueOf(d.getName()).toLowerCase(java.util.Locale.ROOT);
+        return n.contains("headset") || n.contains("jack") || n.contains("usb");
+    }
 
     // ---------------------------------------------------------------- arrancar
     private boolean tiene(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }

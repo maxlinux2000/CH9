@@ -21,7 +21,7 @@ class Puente:
     def calla(self): self.callado = True
     error = ""
     def fallo(self): return self.error
-    def cables(self): self.dicho.append("cables"); return '{"entrada": true, "salida": false, "detalle": "E3"}'
+    def cables(self, salida): self.dicho.append("cables"); return '{"entrada": true, "salida": false, "detalle": "E3"}'
     def comprime(self, a, b): return False
 
 
