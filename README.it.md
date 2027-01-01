@@ -17,8 +17,7 @@ Se il contatto risponde con un testo o una nota vocale, CH9 lo trasmette via rad
 | Mac con chip Apple, macOS 14 o successivo | `CH9-…-macOS-Apple-Silicon.dmg` |
 | Mac con Intel, macOS 13.4 o successivo | `CH9-…-macOS-Intel.dmg` |
 | Linux e Raspberry Pi 4 (64 bit) | `./instalar.sh`, dal codice sorgente. Con `--servicio` parte insieme al computer |
-| Android 7 o successivo (64 bit) | `CH9-…-Android.apk` |
-| Android a 32 bit (alcuni telefoni da 2 GB, come il Samsung A10) | `CH9-…-Android-32bits.apk` |
+| Android 7 o successivo | `CH9-…-Android.apk` |
 
 ### Windows
 
@@ -44,7 +43,7 @@ CH9 appare in alto, nella barra dei menu, non nel Dock.
 Per sorvegliare il **canale 7 del PMR 446** con una ricetrasmittente e un cavo APRS. Qui si trasmette con il VOX della ricetrasmittente: non c'è PTT via cavo.
 
 1. Installa il `.apk`. Il telefono chiederà il permesso di installare app da quella provenienza.
-2. Consenti il microfono: da lì entra il suono della ricetrasmittente. Premi **Scarica**, in alto, per ottenere il modello vocale con il Wi-Fi: 488 MB (124 nella versione a 32 bit, che capisce solo lo spagnolo).
+2. Consenti il microfono: da lì entra il suono della ricetrasmittente. Premi **Scarica**, in alto, per ottenere il modello vocale con il Wi-Fi: 488 MB (124 sui telefoni con Android a 32 bit, come il Samsung A10, dove capisce solo lo spagnolo).
 3. Unisci il telefono e la ricetrasmittente con il cavo. Su quest'ultima metti il VOX alla sensibilità massima e togli il roger beep,
    il suono dei tasti e il doppio ascolto. Segui la guida.
 4. Attiva «Non disturbare» sul telefono: qualsiasi suono uscirebbe via radio.

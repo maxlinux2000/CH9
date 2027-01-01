@@ -18,8 +18,7 @@ CH9 lo emite por la radio.
 | Mac con chip de Apple, macOS 14 o posterior | `CH9-…-macOS-Apple-Silicon.dmg` |
 | Mac con Intel, macOS 13.4 o posterior | `CH9-…-macOS-Intel.dmg` |
 | Linux y Raspberry Pi 4 (64 bits) | `./instalar.sh`, desde el código. Con `--servicio` arranca con el equipo |
-| Android 7 o posterior (64 bits) | `CH9-…-Android.apk` |
-| Android de 32 bits (algunos con 2 GB, como el Samsung A10) | `CH9-…-Android-32bits.apk` |
+| Android 7 o posterior | `CH9-…-Android.apk` |
 
 ### Windows
 
@@ -45,7 +44,7 @@ CH9 aparece arriba, en la barra de menús, no en el Dock.
 Para vigilar el **canal 7 de PMR 446** con un walkie y un cable APRS. Aquí se transmite con el VOX del walkie: no hay PTT por cable.
 
 1. Instala el `.apk`. El móvil pedirá permiso para instalar apps de esa procedencia.
-2. Acepta el micrófono: es por donde entra el sonido del walkie. Pulsa **Descargar**, arriba, para bajar el modelo de voz con wifi: son 488 MB (124 en el de 32 bits, que solo entiende español).
+2. Acepta el micrófono: es por donde entra el sonido del walkie. Pulsa **Descargar**, arriba, para bajar el modelo de voz con wifi: son 488 MB (124 en los móviles con Android de 32 bits, como el Samsung A10, que solo entienden español).
 3. Une el móvil y el walkie con el cable. En el walkie, pon el VOX en la sensibilidad más alta y quita el roger beep, el
    pitido de las teclas y la doble escucha. Sigue el asistente.
 4. Activa «No molestar» en el móvil: cualquier sonido saldría por la radio.

@@ -17,8 +17,7 @@ Si le contact répond par texte ou par note vocale, CH9 l'émet à la radio.
 | Mac à puce Apple, macOS 14 ou ultérieur | `CH9-…-macOS-Apple-Silicon.dmg` |
 | Mac Intel, macOS 13.4 ou ultérieur | `CH9-…-macOS-Intel.dmg` |
 | Linux et Raspberry Pi 4 (64 bits) | `./instalar.sh`, depuis le code source. Avec `--servicio`, il démarre avec l'ordinateur |
-| Android 7 ou ultérieur (64 bits) | `CH9-…-Android.apk` |
-| Android 32 bits (certains téléphones de 2 Go, comme le Samsung A10) | `CH9-…-Android-32bits.apk` |
+| Android 7 ou ultérieur | `CH9-…-Android.apk` |
 
 ### Windows
 
@@ -44,7 +43,7 @@ CH9 apparaît en haut, dans la barre des menus, et non dans le Dock.
 Pour surveiller le **canal 7 du PMR 446** avec un talkie et un câble APRS. L'émission se fait ici par le VOX du talkie : pas de PTT par câble.
 
 1. Installez le `.apk`. Le téléphone demandera l'autorisation d'installer des applis de cette provenance.
-2. Autorisez le micro : le son du talkie arrive par là. Touchez **Télécharger**, en haut, pour récupérer le modèle vocal en Wi-Fi : 488 Mo (124 pour la version 32 bits, qui ne comprend que l'espagnol).
+2. Autorisez le micro : le son du talkie arrive par là. Touchez **Télécharger**, en haut, pour récupérer le modèle vocal en Wi-Fi : 488 Mo (124 sur les téléphones sous Android 32 bits, comme le Samsung A10, où il ne comprend que l'espagnol).
 3. Reliez le téléphone et le talkie avec le câble. Sur le talkie, réglez le VOX sur la sensibilité maximale et désactivez le roger beep,
    le bip des touches et la double veille. Suivez l'assistant.
 4. Activez « Ne pas déranger » sur le téléphone : tout son partirait à la radio.

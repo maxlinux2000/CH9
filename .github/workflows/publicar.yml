@@ -58,9 +58,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: |
-            3.11
-            3.13
+          python-version: "3.11"
       - uses: actions/setup-java@v6
         with: {distribution: temurin, java-version: "21"}
       # Para que cada versión se instale encima de la anterior, pon tu firma en los secretos
@@ -76,8 +74,7 @@ jobs:
           else
             echo "::warning::Sin firma propia: este APK no se podrá actualizar encima. Ver android/empaqueta/crea_firma.sh"
           fi
-          bash android/empaqueta/compila.sh arm64-v8a
-          bash android/empaqueta/compila.sh armeabi-v7a
+          bash android/empaqueta/compila.sh
           bash android/empaqueta/compila.sh x86_64
           mkdir emulador && mv android/salida/*x86_64.apk emulador/
       - uses: actions/upload-artifact@v7
@@ -93,9 +90,9 @@ jobs:
       matrix:
         include:
           - {apk: x86_64, api: 34, arch: x86_64, artefacto: apk-emulador}
-          # El de 32 bits, en un Android 11 que traduce de ARM a x86. Orienta, pero no bloquea: la traducción puede fallar por su cuenta
-          - {apk: 32bits, api: 30, arch: x86, artefacto: apk}
-    continue-on-error: ${{ matrix.apk == '32bits' }}
+          # El de los teléfonos, por su parte de 32 bits, en un Android 11 que traduce de ARM a x86. Orienta, pero no bloquea: la traducción puede fallar por su cuenta
+          - {apk: Android, api: 30, arch: x86, artefacto: apk}
+    continue-on-error: ${{ matrix.apk == 'Android' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

@@ -17,8 +17,7 @@ der Kontakt mit Text oder einer Sprachnachricht, sendet CH9 die Antwort über Fu
 | Mac mit Apple-Chip, macOS 14 oder neuer | `CH9-…-macOS-Apple-Silicon.dmg` |
 | Mac mit Intel, macOS 13.4 oder neuer | `CH9-…-macOS-Intel.dmg` |
 | Linux und Raspberry Pi 4 (64 Bit) | `./instalar.sh` aus dem Quellcode. Mit `--servicio` startet es mit dem Computer |
-| Android 7 oder neuer (64 Bit) | `CH9-…-Android.apk` |
-| Android mit 32 Bit (manche Handys mit 2 GB, etwa das Samsung A10) | `CH9-…-Android-32bits.apk` |
+| Android 7 oder neuer | `CH9-…-Android.apk` |
 
 ### Windows
 
@@ -44,7 +43,7 @@ CH9 erscheint oben in der Menüleiste, nicht im Dock.
 Zum Überwachen von **PMR-446-Kanal 7** mit Handfunkgerät und APRS-Kabel. Gesendet wird hier über das VOX des Funkgeräts: PTT per Kabel gibt es nicht.
 
 1. Installiere die `.apk`. Das Handy fragt nach der Berechtigung, Apps aus dieser Quelle zu installieren.
-2. Erlaube das Mikrofon: Darüber kommt der Ton des Funkgeräts. Tippe oben auf **Herunterladen**, um das Sprachmodell über WLAN zu holen: 488 MB (124 bei der 32-Bit-Version, die nur Spanisch versteht).
+2. Erlaube das Mikrofon: Darüber kommt der Ton des Funkgeräts. Tippe oben auf **Herunterladen**, um das Sprachmodell über WLAN zu holen: 488 MB (124 auf Handys mit 32-Bit-Android wie dem Samsung A10; dort versteht es nur Spanisch).
 3. Verbinde Handy und Funkgerät mit dem Kabel. Stelle am Funkgerät VOX auf höchste Empfindlichkeit und schalte Roger-Beep,
    Tastentöne und Zweikanalüberwachung aus. Folge dem Assistenten.
 4. Schalte am Handy „Bitte nicht stören“ ein: Jeder Ton würde über Funk gesendet.

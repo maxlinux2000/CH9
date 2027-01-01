@@ -17,8 +17,7 @@ If the contact replies with text or a voice note, CH9 transmits it over the radi
 | Mac with Apple chip, macOS 14 or later | `CH9-…-macOS-Apple-Silicon.dmg` |
 | Mac with Intel, macOS 13.4 or later | `CH9-…-macOS-Intel.dmg` |
 | Linux and Raspberry Pi 4 (64-bit) | `./instalar.sh`, from the source code. With `--servicio` it starts with the computer |
-| Android 7 or later (64-bit) | `CH9-…-Android.apk` |
-| 32-bit Android (some 2 GB phones, such as the Samsung A10) | `CH9-…-Android-32bits.apk` |
+| Android 7 or later | `CH9-…-Android.apk` |
 
 ### Windows
 
@@ -44,7 +43,7 @@ CH9 appears at the top, in the menu bar, not in the Dock.
 For monitoring **PMR 446 channel 7** with a handheld and an APRS cable. Here transmission relies on the handheld's VOX: there is no wired PTT.
 
 1. Install the `.apk`. The phone will ask for permission to install apps from that source.
-2. Allow the microphone: the sound from the handheld comes in through it. Press **Download**, at the top, to get the speech model over Wi-Fi: 488 MB (124 in the 32-bit version, which only understands Spanish).
+2. Allow the microphone: the sound from the handheld comes in through it. Press **Download**, at the top, to get the speech model over Wi-Fi: 488 MB (124 on phones with 32-bit Android, such as the Samsung A10, where it only understands Spanish).
 3. Connect the phone and the handheld with the cable. On the handheld, set VOX to its highest sensitivity and turn off the roger beep,
    key tones and dual watch. Follow the wizard.
 4. Turn on “Do Not Disturb” on the phone: any sound would go out over the radio.
